@@ -9,8 +9,8 @@ export default function Login() {
   const { signIn, user, mode } = useApp()
   const { t } = useI18n()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('bedairm25@gmail.com')
-  const [password, setPassword] = useState('Faroha12345')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
