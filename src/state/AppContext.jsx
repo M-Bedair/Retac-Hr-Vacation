@@ -1,0 +1,79 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { dataMode, repository } from '../data'
+import { DEFAULT_SETTINGS } from '../lib/leaveRules'
+
+const AppContext = createContext(null)
+
+export function AppProvider({ children }) {
+  const [data, setData] = useState({
+    employees: [],
+    leaves: [],
+    departments: [],
+    roles: [],
+    settings: DEFAULT_SETTINGS,
+    loading: true,
+  })
+  const [user, setUser] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
+
+  useEffect(() => {
+    const unsubscribe = repository.subscribe((next) => {
+      setData({ ...next, loading: Boolean(next.loading) })
+    })
+    return unsubscribe
+  }, [])
+
+  useEffect(() => {
+    const unsubscribe = repository.auth.onChange((next) => {
+      setUser(next)
+      setAuthReady(true)
+    })
+    return unsubscribe
+  }, [])
+
+  const signIn = useCallback(async (email, password) => {
+    const next = await repository.auth.signIn(email, password)
+    setUser(next)
+    return next
+  }, [])
+
+  const signOut = useCallback(async () => {
+    await repository.auth.signOut()
+    setUser(null)
+  }, [])
+
+  const value = useMemo(
+    () => ({
+      mode: dataMode,
+      loading: data.loading,
+      authReady,
+      user,
+      employees: data.employees,
+      leaves: data.leaves,
+      departments: data.departments,
+      roles: data.roles,
+      settings: { ...DEFAULT_SETTINGS, ...data.settings },
+      signIn,
+      signOut,
+      addEmployee: repository.addEmployee.bind(repository),
+      deleteEmployee: repository.deleteEmployee.bind(repository),
+      addLeave: repository.addLeave.bind(repository),
+      deleteLeave: repository.deleteLeave.bind(repository),
+      addDepartment: repository.addDepartment.bind(repository),
+      deleteDepartment: repository.deleteDepartment.bind(repository),
+      addRole: repository.addRole.bind(repository),
+      deleteRole: repository.deleteRole.bind(repository),
+      updateSettings: repository.updateSettings.bind(repository),
+      resetDemoData: repository.resetDemoData.bind(repository),
+    }),
+    [data, user, authReady, signIn, signOut],
+  )
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+}
+
+export function useApp() {
+  const context = useContext(AppContext)
+  if (!context) throw new Error('useApp must be used inside AppProvider')
+  return context
+}

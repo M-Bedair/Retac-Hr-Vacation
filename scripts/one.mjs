@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core'
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] })
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 })
+await context.addInitScript(() => {
+  window.localStorage.setItem('metrixa-hr:session:v1', JSON.stringify({ uid: 'demo-admin', email: 'admin@metrixa.co', displayName: 'Farah Mahfouz', role: 'Admin' }))
+})
+const page = await context.newPage()
+page.on('pageerror', (e) => console.log('page error:', e.message))
+await page.goto('http://localhost:4173/employees', { waitUntil: 'networkidle' })
+await page.evaluate(() => document.fonts.ready)
+await page.waitForTimeout(900)
+await page.screenshot({ path: '/downloads/01-employees.png', fullPage: true })
+await page.screenshot({ path: '/tmp/top-employees.png', fullPage: false })
+await browser.close()
+console.log('done')

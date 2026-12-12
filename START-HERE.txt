@@ -1,0 +1,96 @@
+METRIXA HR - LEAVE SYSTEM
+WHAT TO DO, STEP BY STEP (no coding needed)
+============================================================
+
+WHAT YOU HAVE
+- One folder called hr-leave-system with the whole app inside.
+- The app already works on sample data. You do not need Firebase to look at it.
+
+------------------------------------------------------------
+PART 1 - OPEN IT ON YOUR COMPUTER
+------------------------------------------------------------
+1. Install Node.js if you do not have it: https://nodejs.org (click the LTS button, then Next, Next, Finish).
+2. Unzip the folder somewhere easy, for example on your Desktop.
+3. Open VS Code. Click File > Open Folder and choose the hr-leave-system folder.
+4. In VS Code click Terminal > New Terminal. A black box opens at the bottom.
+5. Type this and press Enter:
+       npm install
+   Wait until it stops (it downloads the libraries, about a minute). Warnings are normal.
+6. Type this and press Enter:
+       npm run dev
+7. It prints a link like http://localhost:5173 . Hold Ctrl and click it (or copy it into Chrome).
+8. Sign in with any email and any password of 6 characters or more. Click through the pages.
+9. To stop the app, click in that black box and press Ctrl + C.
+
+------------------------------------------------------------
+PART 2 - PUT IT ON YOUR OWN GITHUB (no commands, VS Code only)
+------------------------------------------------------------
+You need a GitHub account: https://github.com/signup
+
+1. In VS Code, click the Source Control icon in the left bar (it looks like a small branch with a dot).
+2. Click "Initialize Repository".
+3. In the message box at the top type: first version
+4. Click the check mark (Commit). If it asks to stage all changes, click "Yes".
+5. Click the blue button "Publish Branch".
+6. Choose "Publish to GitHub public repository" (or private, both work).
+7. VS Code asks you to sign in to GitHub the first time: click "Allow", your browser opens, click "Authorize".
+8. Done. Your code is now on github.com under your account. VS Code shows the link at the end.
+
+Note: the folder contains a file called .gitignore. It keeps node_modules and .env off GitHub. Leave it there.
+
+------------------------------------------------------------
+PART 3 - PUT IT ONLINE WITH FIREBASE
+------------------------------------------------------------
+A. Create the Firebase project
+1. Go to https://console.firebase.google.com and click "Add project".
+2. Give it a name, for example metrixa-hr. You can turn Google Analytics off. Click Continue.
+3. Wait for it to finish, then click Continue.
+
+B. Add a web app and get the keys
+4. On the project page click the round icon that looks like this: </>
+5. Type a nickname (for example metrixa-web). Do NOT tick Firebase Hosting here. Click "Register app".
+6. It shows a block of code with apiKey, authDomain, projectId, and so on. Keep this tab open.
+
+C. Paste the keys into the project
+7. In VS Code, in the left panel, find the file called .env.example
+8. Right click it > Copy, then right click the empty space below > Paste. Rename the copy to: .env
+   (if Windows hides file names, it may look like ".env.example" only in the title bar - that is fine)
+9. Open .env and fill in the values from step 6, one per line, for example:
+       VITE_FIREBASE_API_KEY=AIza...
+       VITE_FIREBASE_AUTH_DOMAIN=metrixa-hr.firebaseapp.com
+       VITE_FIREBASE_PROJECT_ID=metrixa-hr
+       VITE_FIREBASE_STORAGE_BUCKET=metrixa-hr.appspot.com
+       VITE_FIREBASE_MESSAGING_SENDER_ID=123456789
+       VITE_FIREBASE_APP_ID=1:123456789:web:abc123
+   Save the file (Ctrl + S).
+
+D. Turn on the database and login
+10. In the Firebase console left menu click "Firestore Database" > "Create database" > choose a location > "Start in production mode" > Create.
+11. Click "Authentication" > "Get started" > click "Email/Password" > switch it on > Save.
+12. Click the "Users" tab > "Add user" > your email and a password. This is the login for the app.
+
+E. Publish the site
+13. Back in VS Code, in the terminal, type:
+       npm install -g firebase-tools
+14. Then type:
+       firebase login
+    Your browser opens. Sign in with the same Google account you used for Firebase. Click Allow.
+15. Then type:
+       firebase use --add
+    Choose your project (arrow keys), press Enter, then type default and press Enter.
+16. Then type:
+       npm run build
+17. Then type:
+       firebase deploy
+18. At the end it prints: Hosting URL: https://your-project.web.app . That is your live site. Open it.
+
+Every time you change something later, repeat step 16 and 17 to update the site.
+
+------------------------------------------------------------
+IF SOMETHING GOES WRONG
+------------------------------------------------------------
+- "npm is not recognized": Node.js is not installed. Do Part 1, step 1 again, then close and reopen VS Code.
+- The page is blank after signing in: open the browser console (F12) and read the red line. Usually a missing value in .env.
+- "Permission denied" from Firebase: the Firestore rules in this project are not published yet. Run:
+       firebase deploy --only firestore:rules
+- Nothing loads on the live site: run "npm run build" again before "firebase deploy".

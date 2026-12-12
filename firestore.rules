@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Version 1: any signed-in user can read; writes limited to signed-in users.
+    // Tighten this to your admin/HR role claims before going live.
+    match /{collection}/{docId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null;
+    }
+  }
+}
