@@ -40,12 +40,16 @@ try {
       const subscribe = repository.subscribe.bind(repository)
       window.calls = 0
       repository.auth.signIn = async (...args) => {
+        if (args[2] !== document.querySelector("form input[type=checkbox]").checked) throw Error("Persistence mismatch")
         window.calls++
         await new Promise(resolve => { window.releaseAuth = resolve })
         return login(...args)
       }
       repository.subscribe = callback => subscribe(data => { window.releaseData = () => callback(data) })
     })
+    const remember = page.locator('form input[type=checkbox]')
+    assert.equal(await remember.isChecked(), false)
+    if (lang === 'ar') await remember.check()
     await page.fill('#email', 'qa@example.invalid')
     for (const attempt of [1, 2]) {
       await page.fill('#password', attempt === 1 ? 'bad' : crypto.randomUUID())

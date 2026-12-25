@@ -53,7 +53,7 @@ try {
     const initialRemaining = await dashboardRemaining()
     await check()
     if (width >= 768) {
-      await page.locator('header input').fill('EMP-004')
+      await page.locator('header input:not([type=checkbox])').fill('EMP-004')
       await page.locator('header button').filter({ hasText: 'EMP-004' }).click()
       await page.locator('[role=dialog]').waitFor()
       await page.keyboard.press('Escape')
@@ -174,7 +174,7 @@ try {
     await page.goto(origin + '/unknown')
     await page.waitForURL(origin + '/dashboard')
     for (const path of ['dashboard', 'employees?employee=EMP-004', 'leaves', 'reports', 'calendar', 'settings']) {
-      await page.evaluate(() => localStorage.removeItem('metrixa-hr:session:v1'))
+      await page.evaluate(() => [localStorage, sessionStorage].forEach(storage => storage.removeItem('metrixa-hr:session:v1')))
       await page.goto(origin + '/' + path)
       await page.waitForURL(origin + '/login')
       await login()

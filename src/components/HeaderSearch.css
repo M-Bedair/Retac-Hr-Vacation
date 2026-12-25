@@ -1,0 +1,80 @@
+/* From Uiverse.io by Lakshay-art */
+.hr-search {
+  --base: #d6dae9;
+  --shade: transparent;
+  position: relative;
+  isolation: isolate;
+  width: clamp(190px, 19vw, 260px);
+  height: 44px;
+}
+.dark .hr-search { --base: #1c191c; --shade: #000; }
+.hr-search input { height: 100%; background: rgb(var(--surface)); }
+.dark .hr-search input { background: #010201; }
+.dark .hr-search input::placeholder { color: #c0b9c0; }
+.hr-search input:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
+.hr-search > span {
+  position: absolute;
+  pointer-events: none;
+  inset: -3px;
+  overflow: hidden;
+  z-index: -1;
+  border-radius: 12px;
+  filter: blur(3px);
+}
+.hr-search > span::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 600px;
+  height: 600px;
+  transform: translate(-50%, -50%) rotate(var(--angle));
+  transition: transform 2s;
+  background: conic-gradient(var(--stops));
+}
+.hr-search .hr-depth {
+  --angle: 82deg;
+  --stops: transparent, #18116a, transparent 10% 50%, #6e1b60, transparent 60%;
+  opacity: .42;
+}
+.dark .hr-search .hr-depth { opacity: 1; }
+.hr-search .hr-light {
+  --angle: 83deg;
+  --stops: transparent, #a099d8, transparent 8% 50%, #dfa2da, transparent 58%;
+  inset: -2px;
+  filter: blur(2px) brightness(1.4);
+}
+.hr-search .hr-edge {
+  --angle: 70deg;
+  --stops: var(--base), #402fb5 5%, var(--base) 14% 50%, #cf30aa 60%, var(--base) 64%;
+  inset: -1.5px;
+  filter: blur(.5px);
+}
+.hr-search .hr-halo {
+  --angle: 60deg;
+  --stops: var(--shade), #402fb5 5%, var(--shade) 38% 50%, #cf30aa 60%, var(--shade) 87%;
+  filter: blur(30px);
+  opacity: .4;
+}
+.hr-search::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset-inline-start: 5px;
+  top: 10px;
+  width: 30px;
+  height: 20px;
+  background: #cf30aa;
+  filter: blur(20px);
+  opacity: .45;
+  transition: opacity 2s;
+}
+.hr-search:hover::after, .hr-search:focus-within::after { opacity: 0; }
+.hr-search:hover > span::before { transform: translate(-50%, -50%) rotate(calc(var(--angle) - 180deg)); }
+.hr-search:focus-within > span::before {
+  transform: translate(-50%, -50%) rotate(calc(var(--angle) + 360deg));
+  transition-duration: 4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hr-search > span::before, .hr-search::after { transition: none; }
+}

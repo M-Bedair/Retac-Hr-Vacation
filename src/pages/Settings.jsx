@@ -1,3 +1,4 @@
+import { useTheme } from '../state/ThemeContext'
 import { SectionHeading } from '../components/SectionHeading'
 import DeleteAction from '../components/DeleteAction'
 import MagneticAction from '../components/MagneticAction'
@@ -36,6 +37,7 @@ function nextCode(employees) {
 }
 
 export default function Settings() {
+  const { selection, toggleTheme } = useTheme()
   const {
     employees,
     leaves,
@@ -157,6 +159,13 @@ export default function Settings() {
 
   return (
     <div className="space-y-5">
+      <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+        {t('nav.appearance')}
+        <select className="rounded-lg border border-line bg-surface px-3 py-2" value={selection}
+          onChange={event => toggleTheme(event.target.value)}>
+          {['system', 'light', 'dark'].map(mode => <option key={mode} value={mode}>{t('nav.' + mode)}</option>)}
+        </select>
+      </label>
       {failure && <p role="alert" className="text-danger">{failure}</p>}
       <div className="flex flex-wrap gap-2">
         {TABS.map((item) => (

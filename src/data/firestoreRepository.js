@@ -9,6 +9,9 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  setPersistence,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
@@ -139,7 +142,8 @@ export const firestoreRepository = {
         callback(user ? { uid: user.uid, email: user.email, displayName: user.displayName || user.email } : null),
       )
     },
-    async signIn(email, password) {
+    async signIn(email, password, remember = false) {
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
       const credential = await signInWithEmailAndPassword(auth, email, password)
       return { uid: credential.user.uid, email: credential.user.email, displayName: credential.user.email }
     },

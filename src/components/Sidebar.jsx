@@ -1,6 +1,7 @@
+import LogoutButton from './LogoutButton'
 import { NavLink } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { Menu, X, LayoutDashboard, BarChart3, CalendarCheck2, CalendarDays, LogOut, Settings, Users } from 'lucide-react'
+import { Menu, X, LayoutDashboard, BarChart3, CalendarCheck2, CalendarDays, Settings, Users } from 'lucide-react'
 import Avatar from './Avatar'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
@@ -122,9 +123,9 @@ export default function Sidebar({ open, onClose }) {
               <p className="truncate text-[13px] font-bold text-ink-900">{user?.displayName || t('member')}</p>
               <p className="truncate text-[11px] text-ink-400">{roleLabel}</p>
             </div>
-            <button type="button" onClick={signOut} aria-label={t('nav.signOut')} className="rail-label rounded-lg p-1.5 text-ink-400 transition hover:bg-canvas hover:text-ink-700" title={t('nav.signOut')}>
-              <LogOut size={16} />
-            </button>
+          </div>
+          <div className="rail-label">
+            <LogoutButton onClick={signOut} />
           </div>
         </div>
       </aside>

@@ -25,6 +25,7 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [visible, setVisible] = useState(false)
+  const [remember, setRemember] = useState(false)
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
 
@@ -38,7 +39,7 @@ export default function Login() {
     setBusy(true)
 
     try {
-      await signIn(email.trim(), password)
+      await signIn(email.trim(), password, remember)
     } catch {
       setError(t('login.error'))
     } finally {
@@ -50,21 +51,22 @@ export default function Login() {
   const greeting = "Welcome Back"
 
   return (
-    <main className="relative isolate min-h-screen bg-[#F8F9FA] dark:bg-canvas lg:grid lg:grid-cols-2">
-
+    <main className="login-page relative isolate bg-white dark:bg-canvas">
       <PixelTrail />
-      {/* Left Side - Branding */}
-      <section className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-8 py-12 lg:min-h-screen lg:items-start lg:px-16 xl:px-24">
-
+      <header data-trail-exclude className="relative z-10 flex justify-self-end gap-2 px-5 py-3 lg:col-span-2">
+        <LanguageToggle />
+        <ThemeToggler />
+      </header>
+      <section className="login-brand relative flex items-center justify-center px-4 py-4">
         <div data-trail-exclude className="relative z-10 w-full max-w-lg flex justify-center flex-col items-center">
           <img
             src="/logo.png"
             alt="RETAC El Arish Resort"
-            className="mb-6 lg:mb-14 h-auto w-40 sm:w-52 object-contain lg:w-64 dark:rounded-xl dark:bg-white dark:p-2 "
+            className="mb-5 lg:mb-10 h-auto w-28 object-contain lg:w-64 dark:rounded-xl dark:bg-white dark:p-2 "
           />
 
           <div className='text-center'>
-            <h1 lang="en" dir="ltr" aria-label={greeting} className="login-greeting text-4xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900 lg:text-5xl">
+            <h1 lang="en" dir="ltr" aria-label={greeting} className="login-greeting text-3xl lg:text-4xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900 lg:text-5xl">
               {Array.from(greeting, (letter, index) => (
                 <span key={index} aria-hidden="true" style={{ animationDelay: `${index * 80}ms` }}>
                   {letter === ' ' ? '\u00a0' : letter}
@@ -72,25 +74,11 @@ export default function Login() {
               ))}
             </h1>
 
-            <p lang="en" dir="ltr" className="login-shimmer mt-5 inline-block text-xl font-bold leading-8 lg:text-2xl">
-              Sign in to HR
-            </p>
-
-            <div className="mt-7 h-1.5 w-20 rounded-full bg-[#C49A45]" />
+            <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-[#C49A45]" />
           </div>
         </div>
-
-        {/* Subtle decorative shapes */}
-        <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full border border-[#E9EBEF] dark:border-line" />
-        <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full border border-[#E9EBEF] dark:border-line" />
-
-        <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full border border-[#E9EBEF] dark:border-line" />
-
       </section>
-
-      {/* Right Side - Login Form */}
-      <section className="sign-in-panel flex items-center justify-center px-4 py-8 lg:min-h-screen lg:px-10">
-
+      <section className="flex items-center justify-center px-4 py-4">
         <div data-trail-exclude className="sign-in-card relative z-10">
           <div className="sign-in-title">
             <h2 className="login-shimmer">{t('login.title')}</h2>
@@ -120,21 +108,29 @@ export default function Login() {
                 {visible ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" checked={remember} disabled={busy} autoComplete="off"
+                aria-describedby="remember-help" className="h-4 w-4 accent-blue-600"
+                onChange={event => setRemember(event.target.checked)} />
+              {t('login.remember')}
+            </label>
+            <span id="remember-help" className="sr-only">{t('login.rememberHelp')}</span>
             {error && (
               <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-xs font-semibold text-red-600 dark:bg-danger-soft dark:text-danger">
                 {error}
               </p>
             )}
-            <MagneticAction starBorder type="submit" disabled={busy} className="sign-in-submit disabled:cursor-not-allowed disabled:opacity-60">
+            <MagneticAction type="submit" disabled={busy} className="sign-in-submit disabled:cursor-not-allowed disabled:opacity-60">
+              {/* From Uiverse.io by MuhammadHasann */}
+              {[1, 2, 3, 4, 5, 6].map(n => (
+                <svg key={n} className="login-spark" aria-hidden="true" viewBox="0 0 784.11 815.53">
+                  <path d="M392.05 0c-20.9,210.08 -184.06,378.41 -392.05,407.78 207.96,29.37 371.12,197.68 392.05,407.74 20.93,-210.06 184.09,-378.37 392.05,-407.74 -207.98,-29.38 -371.16,-197.69 -392.06,-407.78z" />
+                </svg>
+              ))}
               {busy ? t('login.submitting') : t('login.submit')}
             </MagneticAction>
           </form>
 
-          <div className="sign-in-divider">{t('login.preferences')}</div>
-          <div className="sign-in-options" inert={busy ? '' : undefined}>
-            <LanguageToggle />
-            <ThemeToggler showLabel />
-          </div>
           <p className="sign-in-note"><bdi>RETAC HR</bdi> · {t('footer.name')}</p>
           {busy && <SignInLoader label={t('login.submitting')} />}
         </div>

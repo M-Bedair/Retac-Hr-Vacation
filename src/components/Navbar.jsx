@@ -1,6 +1,8 @@
+import './HeaderSearch.css'
+import LogoutButton from './LogoutButton'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, LogOut, Menu, Search, Settings as SettingsIcon } from 'lucide-react'
+import { ChevronDown, Menu, Search, Settings as SettingsIcon } from 'lucide-react'
 import Avatar from './Avatar'
 import LanguageToggle from './LanguageToggle'
 import { useApp } from '../state/AppContext'
@@ -56,18 +58,41 @@ export default function Navbar({ title, onOpenMenu }) {
       </div>
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-3">
-        <div className="relative hidden md:block" ref={searchRef}>
-          <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-300" />
-          <input
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setSearchOpen(true)
-            }}
-            onFocus={() => setSearchOpen(true)}
-            placeholder={t('nav.search')}
-            className="h-11 w-[190px] rounded-full border border-line bg-surface ps-10 pe-4 text-sm text-ink-900 placeholder:text-ink-300 outline-none transition focus:w-[240px] focus:border-brand-300 focus:ring-4 focus:ring-brand-100"
-          />
+        <div className="relative hidden md:block" ref={searchRef}
+          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false) }}
+          onKeyDown={event => {
+            const input = searchRef.current.querySelector('input')
+            if (event.key === 'Escape') {
+              input.focus()
+              setSearchOpen(false)
+              return
+            }
+            if (!results.length || !['ArrowDown', 'ArrowUp'].includes(event.key)) return
+            event.preventDefault()
+            if (!searchOpen) return setSearchOpen(true)
+            const items = [input, ...searchRef.current.querySelectorAll('button')]
+            const delta = event.key === 'ArrowDown' ? 1 : -1
+            items[(items.indexOf(event.target) + delta + items.length) % items.length].focus()
+          }}>
+          {/* From Uiverse.io by Lakshay-art */}
+          <div className="hr-search">
+            <span className="hr-halo" />
+            {[1, 2, 3].map(n => <span key={n} className="hr-depth" />)}
+            <span className="hr-light" />
+            <span className="hr-edge" />
+            <input
+              value={query}
+              onChange={event => {
+                setQuery(event.target.value)
+                setSearchOpen(true)
+              }}
+              onFocus={() => setSearchOpen(true)}
+              aria-label={t('nav.search')}
+              placeholder={t('nav.search')}
+              className="w-full rounded-[10px] ps-11 pe-4 text-sm text-ink-900 placeholder:text-ink-500"
+            />
+            <Search size={20} className="pointer-events-none absolute start-3.5 top-3 text-ink-700" />
+          </div>
           {searchOpen && results.length ? (
             <div className="absolute start-0 top-[52px] z-30 w-[300px] overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
               {results.map((employee) => (
@@ -120,15 +145,7 @@ export default function Navbar({ title, onOpenMenu }) {
                 <SettingsIcon size={16} className="text-ink-400" />
                 {t('nav.settings')}
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={signOut}
-                className="flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] font-semibold text-ink-700 transition hover:bg-canvas"
-              >
-                <LogOut size={16} className="text-ink-400" />
-                {t('nav.signOut')}
-              </button>
+              <LogoutButton role="menuitem" onClick={signOut} />
             </div>
           ) : null}
         </div>

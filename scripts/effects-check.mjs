@@ -25,7 +25,7 @@ try {
       if (mode === 'rtl') localStorage.setItem('hr-locale', 'ar')
     }, mode)
     await page.goto(origin)
-    const theme = page.locator('[data-theme-selection]')
+    const theme = page.getByRole('switch')
     const submit = page.locator('button[type=submit]')
     const select = async (selection, dark) => {
       await page.locator('[data-theme-selection=' + selection + ']').waitFor()
@@ -42,10 +42,13 @@ try {
     await select('dark', true)
     assert.equal(await page.locator('input[type=email]').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(22, 26, 38)')
     assert.equal(await page.locator('.sign-in-card').evaluate(e => getComputedStyle(e).borderRadius), '11px')
-    await theme.click()
+    await page.locator('.theme-switch').click()
     await select('light', false)
     await page.waitForTimeout(780)
     await theme.press('Space')
+    await select('dark', true)
+    await page.evaluate(() => localStorage.removeItem('metrixa-hr:theme:v1'))
+    await page.reload()
     await select('system', false)
     await page.emulateMedia({ colorScheme: 'dark' })
     await select('system', true)
@@ -57,21 +60,19 @@ try {
     await page.locator('input[type=password]').fill(crypto.randomUUID())
     await submit.scrollIntoViewIfNeeded()
     await page.waitForTimeout(180)
-    const edge = submit.locator('.star-border')
-    const positions = () => edge.evaluate(el => ['::before', '::after'].map(side => {
-      const style = getComputedStyle(el, side)
-      return { name: style.animationName, x: style.transform === 'none' ? 0 : new DOMMatrix(style.transform).m41 }
-    }))
-    assert.equal(await edge.evaluate(el => getComputedStyle(el).pointerEvents), 'none')
-    const before = await positions()
-    await page.waitForTimeout(220)
-    const after = await positions()
-    if (reduced) assert.ok(after.every(side => side.name === 'none'))
-    else {
-      assert.ok(after.every(side => side.name === 'star-border-sweep'))
-      assert.ok((after[0].x - before[0].x) * (after[1].x - before[1].x) < 0)
+    const stars = submit.locator('.login-spark')
+    assert.equal(await stars.count(), 6)
+    assert.equal(await stars.first().evaluate(el => getComputedStyle(el).pointerEvents), 'none')
+    if (!touch) {
+      await submit.hover()
+      await page.waitForTimeout(1050)
+      assert.equal(await stars.first().evaluate(el => getComputedStyle(el).opacity), '1')
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      if (reduced) assert.equal(await stars.first().evaluate(el => getComputedStyle(el).transitionDuration), '0s')
+      await page.screenshot({ path: '../qa/stars-' + mode + '.png' })
+      await page.mouse.move(1, 1)
+      await page.waitForTimeout(780)
     }
-    if (process.env.GLARE_SHOTS) await submit.screenshot({ path: '../qa/star-' + mode + '.png' })
     const start = await submit.boundingBox()
     const x = start.x + start.width / 2
     const y = start.y + start.height / 2
@@ -97,7 +98,7 @@ try {
     }
     await page.waitForURL(origin + '/dashboard')
     await page.locator('.recharts-surface').first().waitFor()
-    await theme.click()
+    await page.locator('.theme-switch').click()
     await select('dark', true)
     await page.waitForTimeout(780)
     for (const path of ['dashboard', 'employees', 'leaves', 'calendar', 'reports', 'settings']) {

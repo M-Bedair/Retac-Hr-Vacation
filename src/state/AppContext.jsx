@@ -52,8 +52,8 @@ export function AppProvider({ children }) {
     return unsubscribe
   }, [])
 
-  const signIn = useCallback(async (email, password) => {
-    const next = await repository.auth.signIn(email, password)
+  const signIn = useCallback(async (email, password, remember) => {
+    const next = await repository.auth.signIn(email, password, remember)
     setUser(next)
     return next
   }, [])

@@ -4,7 +4,6 @@ import { flushSync } from 'react-dom'
 export const THEME_STORAGE_KEY = 'metrixa-hr:theme:v1'
 const ThemeContext = createContext(null)
 const darkQuery = '(prefers-color-scheme: dark)'
-const nextMode = { light: 'system', system: 'dark', dark: 'light' }
 
 function storedTheme() {
   try {
@@ -25,7 +24,6 @@ export function ThemeProvider({ children }) {
   const [system, setSystem] = useState(systemTheme)
   const transition = useRef(null)
   const theme = selection === 'system' ? system : selection
-  const next = nextMode[selection]
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -41,7 +39,7 @@ export function ThemeProvider({ children }) {
     return () => media?.removeEventListener('change', refresh)
   }, [])
 
-  const toggleTheme = useCallback(() => {
+  const toggleTheme = useCallback((next) => {
     const apply = () => {
       setSelection(next)
       try {
@@ -67,10 +65,10 @@ export function ThemeProvider({ children }) {
     } catch {
       apply()
     }
-  }, [next, theme, system])
+  }, [theme, system])
 
-  const value = useMemo(() => ({ theme, selection, next, isDark: theme === 'dark', toggleTheme }),
-    [theme, selection, next, toggleTheme])
+  const value = useMemo(() => ({ theme, selection, isDark: theme === 'dark', toggleTheme }),
+    [theme, selection, toggleTheme])
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 

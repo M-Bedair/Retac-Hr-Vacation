@@ -41,7 +41,7 @@ function commit(next) {
 
 function readSession() {
   try {
-    const raw = window.localStorage.getItem(SESSION_KEY)
+    const raw = window.sessionStorage.getItem(SESSION_KEY) || window.localStorage.getItem(SESSION_KEY)
     return raw ? JSON.parse(raw) : null
   } catch (error) {
     return null
@@ -137,7 +137,7 @@ export const localRepository = {
       callback(readSession())
       return () => window.removeEventListener('metrixa-auth', handler)
     },
-    async signIn(email, password) {
+    async signIn(email, password, remember = false) {
       if (!email || !email.includes('@')) throw new Error('Enter a valid email address.')
       if (!password || password.length < 6) throw new Error('Password must be at least 6 characters.')
       const session = {
@@ -146,12 +146,16 @@ export const localRepository = {
         displayName: email.split('@')[0],
         role: 'Admin',
       }
-      window.localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+      const storage = remember ? window.localStorage : window.sessionStorage
+      const other = remember ? window.sessionStorage : window.localStorage
+      other.removeItem(SESSION_KEY)
+      storage.setItem(SESSION_KEY, JSON.stringify(session))
       window.dispatchEvent(new Event('metrixa-auth'))
       return session
     },
     async signOut() {
       window.localStorage.removeItem(SESSION_KEY)
+      window.sessionStorage.removeItem(SESSION_KEY)
       window.dispatchEvent(new Event('metrixa-auth'))
     },
   },
