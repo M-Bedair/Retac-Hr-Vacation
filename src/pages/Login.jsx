@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Lock, Mail } from 'lucide-react'
@@ -6,9 +7,10 @@ import { useI18n } from '../i18n/I18nContext'
 import LanguageToggle from '../components/LanguageToggle'
 
 export default function Login() {
-  const { signIn, user, mode } = useApp()
+  const { signIn, user } = useApp()
   const { t } = useI18n()
   const navigate = useNavigate()
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -20,6 +22,7 @@ export default function Login() {
     event.preventDefault()
     setError('')
     setBusy(true)
+
     try {
       await signIn(email.trim(), password)
       navigate('/employees', { replace: true })
@@ -31,52 +34,141 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-[420px]">
-        <div className="mb-7 flex items-center justify-center gap-2.5">
-          <img src='/logo.png' alt='logo-retac' className='w-40 h-auto' />
-        </div>
+    <main className="min-h-screen bg-[#F8F9FA] lg:grid lg:grid-cols-2">
 
-        <div className="card p-7">
+      {/* Left Side - Branding */}
+      <section className="relative flex min-h-[350px] flex-col items-center justify-center overflow-hidden px-8 py-12 lg:min-h-screen lg:items-start lg:px-16 xl:px-24">
 
-          <h1 className="text-xl font-extrabold tracking-tight text-ink-900">{t('login.title')}</h1>
-          <p className="mt-1 text-sm text-ink-400">{t('login.subtitle')}</p>
+        <div className="relative z-10 w-full max-w-lg flex justify-center flex-col items-center">
+          <img
+            src="/logo.png"
+            alt="RETAC El Arish Resort"
+            className="mb-14 h-auto w-52 object-contain lg:w-64 "
+          />
 
-          <form onSubmit={submit} className="mt-6 space-y-4">
-            <div>
-              <label className="label" htmlFor="email">
-                {t('login.email')}
-              </label>
-              <div className="relative">
-                <Mail size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-300" />
-                <input id="email" type="email" className="input ps-10" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t('login.emailPlaceholder')} required />
-              </div>
-            </div>
-            <div>
-              <label className="label" htmlFor="password">
-                {t('login.password')}
-              </label>
-              <div className="relative">
-                <Lock size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-300" />
-                <input id="password" type="password" className="input ps-10" value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t('login.passwordPlaceholder')} required />
-              </div>
-            </div>
+          <div className='text-center'>
+            <h1 className="text-4xl font-extrabold tracking-tight text-[#102A4C] lg:text-5xl">
+              {t('login.welcome') || 'Welcome Back'}
+            </h1>
 
-            {error ? <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-xs font-semibold text-danger">{error}</p> : null}
+            <p className="mt-5 max-w-md text-base leading-8 text-[#7A8492] lg:text-lg">
+              {t('login.welcomeSubtitle') ||
+                'Sign in to HR and continue managing your team with ease.'}
+            </p>
 
-            <button type="submit" disabled={busy} className="btn-primary w-full">
-              {busy ? t('login.submitting') : t('login.submit')}
-              <ArrowRight size={16} className="rtl:rotate-180" />
-            </button>
-          </form>
-
-          <div className="mt-5 rounded-xl px-4 py-3 text-[11px] leading-relaxed text-ink-500">
-            <div className="mb-4 flex justify-start">
-              <LanguageToggle />
-            </div>
+            <div className="mt-7 h-1.5 w-20 rounded-full bg-[#C49A45]" />
           </div>
         </div>
-      </div>
-    </div>
+
+        {/* Subtle decorative shapes */}
+        <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full border border-[#E9EBEF]" />
+        <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full border border-[#E9EBEF]" />
+
+        <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full border border-[#E9EBEF]" />
+
+      </section>
+
+      {/* Right Side - Login Form */}
+      <section className="flex min-h-[600px] items-center justify-center bg-white px-5 py-12 lg:min-h-screen lg:bg-[#F4F5F7] lg:px-10">
+
+        <div className="w-full max-w-[500px] rounded-3xl border border-[#E9EBEF] bg-white p-7 shadow-[0_12px_45px_rgba(16,42,76,0.06)] sm:p-10 lg:p-12">
+
+          <div>
+            <h2 className="text-3xl font-extrabold tracking-tight text-[#102A4C]">
+              {t('login.title')}
+            </h2>
+
+            <p className="mt-2 text-sm leading-6 text-[#89919D]">
+              {t('login.subtitle')}
+            </p>
+          </div>
+
+          <form onSubmit={submit} className="mt-9 space-y-6">
+
+            {/* Email */}
+            <div>
+              <label
+                className="mb-2 block text-sm font-semibold text-[#344054]"
+                htmlFor="email"
+              >
+                {t('login.email')}
+              </label>
+
+              <div className="relative">
+                <Mail
+                  size={19}
+                  className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[#98A2B3]"
+                />
+
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder={t('login.emailPlaceholder')}
+                  required
+                  className="h-14 w-full rounded-xl border border-[#E4E7EC] bg-white ps-12 pe-4 text-sm text-[#25344A] outline-none transition-all placeholder:text-[#B0B7C3] hover:border-[#C9CED6] focus:border-[#102A4C] focus:ring-4 focus:ring-[#102A4C]/5"
+                />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div>
+              <label
+                className="mb-2 block text-sm font-semibold text-[#344054]"
+                htmlFor="password"
+              >
+                {t('login.password')}
+              </label>
+
+              <div className="relative">
+                <Lock
+                  size={19}
+                  className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[#98A2B3]"
+                />
+
+                <input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder={t('login.passwordPlaceholder')}
+                  required
+                  className="h-14 w-full rounded-xl border border-[#E4E7EC] bg-white ps-12 pe-4 text-sm text-[#25344A] outline-none transition-all placeholder:text-[#B0B7C3] hover:border-[#C9CED6] focus:border-[#102A4C] focus:ring-4 focus:ring-[#102A4C]/5"
+                />
+              </div>
+            </div>
+
+            {/* Error */}
+            {error && (
+              <p className="rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600">
+                {error}
+              </p>
+            )}
+
+            {/* Submit */}
+            <button
+              type="submit"
+              disabled={busy}
+              className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#102A4C] text-sm font-bold text-white shadow-sm transition-all hover:bg-[#193B63] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? t('login.submitting') : t('login.submit')}
+
+              <ArrowRight
+                size={18}
+                className="rtl:rotate-180"
+              />
+            </button>
+
+          </form>
+
+          <div className="mt-8 border-t border-[#EEF0F2] pt-6">
+            <LanguageToggle />
+          </div>
+
+        </div>
+      </section>
+
+    </main>
   )
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import Modal from '../components/Modal'
 import LeaveBadge from '../components/LeaveBadge'
@@ -29,48 +29,53 @@ export default function EmployeeModal({ employee, open, onClose, leaves, setting
   const chart = chartColors(theme)
   const [monthCursor, setMonthCursor] = useState(() => startOfMonth(new Date()))
 
+  // نحتفظ بآخر موظف عشان المحتوى ما يختفيش أثناء أنيميشن الإغلاق
+  const lastEmployee = useRef(employee)
+  if (employee) lastEmployee.current = employee
+  const emp = lastEmployee.current
+
   const year = new Date().getFullYear()
-  const balance = useMemo(() => (employee ? computeBalance(employee, leaves, settings, year) : null), [employee, leaves, settings, year])
+  const balance = useMemo(() => (emp ? computeBalance(emp, leaves, settings, year) : null), [emp, leaves, settings, year])
 
   const monthLeaves = useMemo(() => {
-    if (!employee) return []
+    if (!emp) return []
     const start = isoOf(monthCursor)
     const end = isoOf(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0))
     return leaves
-      .filter((l) => l.employeeId === employee.id && l.from <= end && l.to >= start)
+      .filter((l) => l.employeeId === emp.id && l.from <= end && l.to >= start)
       .sort((a, b) => (a.from < b.from ? -1 : 1))
       .map((l) => ({ ...l, daysInMonth: daysInWindow(l.from, l.to, start, end) }))
-  }, [employee, leaves, monthCursor])
+  }, [emp, leaves, monthCursor])
 
   const monthDays = monthLeaves.reduce((acc, l) => (l.type === 'official' ? acc : acc + l.daysInMonth), 0)
   const history = useMemo(() => {
-    if (!employee) return []
+    if (!emp) return []
     return leaves
-      .filter((l) => l.employeeId === employee.id)
+      .filter((l) => l.employeeId === emp.id)
       .sort((a, b) => (a.from < b.from ? 1 : -1))
-  }, [employee, leaves])
+  }, [emp, leaves])
 
-  if (!employee || !balance) return null
+  if (!emp || !balance) return null
 
   const usedRatio = Math.min(100, Math.round((balance.usedTotal / balance.annualEntitlement) * 100))
   const over = balance.remaining < 0
   const currentMonth = monthLabel(monthCursor.getFullYear(), monthCursor.getMonth(), locale)
 
   return (
-    <Modal open={open} onClose={onClose} title={employee.name} subtitle={`${employee.code} · ${employee.jobTitle} · ${employee.department}`} width="max-w-3xl">
+    <Modal open={open} onClose={onClose} title={emp.name} subtitle={`${emp.code} · ${emp.jobTitle} · ${emp.department}`} width="max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas px-4 py-3">
         <div className="flex items-center gap-3">
-          <Avatar name={employee.name} size={42} />
+          <Avatar name={emp.name} size={42} />
           <div>
-            <p className="text-sm font-bold text-ink-900">{employee.name}</p>
+            <p className="text-sm font-bold text-ink-900">{emp.name}</p>
             <p className="text-[11px] text-ink-400">
-              {t('employeeModal.joined', { date: formatDate(employee.joinDate, { locale }), years: serviceYears(employee.joinDate) })}
+              {t('employeeModal.joined', { date: formatDate(emp.joinDate, { locale }), years: serviceYears(emp.joinDate) })}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="chip bg-surface text-ink-500">{t('employeeModal.annualDaysYear', { count: annualEntitlement(employee) })}</span>
-          <span className="chip bg-surface text-ink-500">{t('employeeModal.totalDaysYear', { count: yearlyTotal(employee) })}</span>
+          <span className="chip bg-surface text-ink-500">{t('employeeModal.annualDaysYear', { count: annualEntitlement(emp) })}</span>
+          <span className="chip bg-surface text-ink-500">{t('employeeModal.totalDaysYear', { count: yearlyTotal(emp) })}</span>
         </div>
       </div>
 

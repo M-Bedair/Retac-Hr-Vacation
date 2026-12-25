@@ -17,11 +17,31 @@ export function AppProvider({ children }) {
   const [authReady, setAuthReady] = useState(false)
 
   useEffect(() => {
+    if (!authReady) return
+
+    // لو Firebase والمستخدم مش مسجل دخول، متبدأيش تحميل البيانات
+    if (repository.mode === 'firebase' && !user) {
+      setData({
+        employees: [],
+        leaves: [],
+        departments: [],
+        roles: [],
+        settings: DEFAULT_SETTINGS,
+        loading: false,
+      })
+
+      return
+    }
+
     const unsubscribe = repository.subscribe((next) => {
-      setData({ ...next, loading: Boolean(next.loading) })
+      setData({
+        ...next,
+        loading: Boolean(next.loading),
+      })
     })
+
     return unsubscribe
-  }, [])
+  }, [authReady, user])
 
   useEffect(() => {
     const unsubscribe = repository.auth.onChange((next) => {

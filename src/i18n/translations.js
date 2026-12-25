@@ -1,3 +1,5 @@
+import { m } from "motion/react";
+
 export const dictionaries = {
   en: {
     appTitle: 'Retac HR - Leave Management',
@@ -24,6 +26,8 @@ export const dictionaries = {
       demo: 'Demo data (local)',
     },
     login: {
+      welcome: 'Welcome Back',
+      welcomeSubtitle: 'Sign in to HR and continue managing your team with ease.',
       title: 'Sign in to HR',
       subtitle: 'Leave management for your team.',
       email: 'Work email',
@@ -287,6 +291,8 @@ export const dictionaries = {
       demo: 'بيانات تجريبية (محلية)',
     },
     login: {
+      welcome: 'مرحب بعودتك',
+      welcomeSubtitle: "سجّل الدخول إلى نظام الموارد البشرية لمواصلة إدارة فريقك بكل سهولة.",
       title: 'تسجيل الدخول للموارد البشرية',
       subtitle: 'إدارة إجازات فريقك.',
       email: 'البريد الوظيفي',
