@@ -1,11 +1,87 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Version 1: any signed-in user can read; writes limited to signed-in users.
-    // Tighten this to your admin/HR role claims before going live.
-    match /{collection}/{docId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
+    // Access is assigned by the Firebase project administrator, not by client users.
+    // accessAdmins/{authUid}: { role: 'admin' }. No client read/write permissions.
+    // employees: code, name, departmentId, department, jobTitle, joinDate, status;
+    // optional email supports existing/seed-style documents.
+    // leaves: employeeId, employeeCode, employeeName, department, type, from, to,
+    // days, createdAt; optional note. Dates are ISO calendar strings in this app.
+    // departments: name, manager; roles: name, description, permissions (UI only).
+    // settings/app: casualOwnBucket, casualAllowance; optional companyName, weeklyRestDays.
+    function isAuthenticated() { return request.auth != null; }
+    function isAdmin() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/accessAdmins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/accessAdmins/$(request.auth.uid)).data.role == 'admin';
     }
+    function isText(v, max) { return v is string && v.size() <= max; }
+    function isNonempty(v, max) { return isText(v, max) && v.size() > 0; }
+    function optionalText(d, k, max) { return !(k in d) || isText(d[k], max); }
+    function calendarDate(v) {
+      return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    function validEmployee(d) {
+      return d.keys().hasAll(['code','name','departmentId','department','jobTitle','joinDate','status'])
+        && d.keys().hasOnly(['code','name','departmentId','department','jobTitle','joinDate','status','email'])
+        && isNonempty(d.code,64) && isNonempty(d.name,200)
+        && isText(d.departmentId,128) && isNonempty(d.department,200) && isNonempty(d.jobTitle,200)
+        && calendarDate(d.joinDate) && d.status in ['active','inactive'] && optionalText(d,'email',254);
+    }
+    function validLeave(d) {
+      return d.keys().hasAll(['employeeId','employeeCode','employeeName','department','type','from','to','days','createdAt'])
+        && d.keys().hasOnly(['employeeId','employeeCode','employeeName','department','type','from','to','days','createdAt','note'])
+        && isNonempty(d.employeeId,128) && isNonempty(d.employeeCode,64) && isNonempty(d.employeeName,200)
+        && isText(d.department,200) && d.type in ['annual','casual','official']
+        && calendarDate(d.from) && calendarDate(d.to) && d.days is int && d.days > 0 && d.days <= 36600
+        && isNonempty(d.createdAt,30) && optionalText(d,'note',1000);
+    }
+    function validDepartment(d) {
+      return d.keys().hasAll(['name','manager']) && d.keys().hasOnly(['name','manager'])
+        && isNonempty(d.name,200) && isText(d.manager,200);
+    }
+    function validRole(d) {
+      return d.keys().hasAll(['name','description','permissions']) && d.keys().hasOnly(['name','description','permissions'])
+        && isNonempty(d.name,100) && isText(d.description,1000)
+        && d.permissions is list && d.permissions.size() <= 7
+        && d.permissions.hasOnly(['employees.view','employees.manage','leaves.view','leaves.create','leaves.approve','reports.view','settings.manage']);
+    }
+    function validSettings(d) {
+      return d.keys().hasAll(['casualOwnBucket','casualAllowance'])
+        && d.keys().hasOnly(['casualOwnBucket','casualAllowance','companyName','weeklyRestDays'])
+        && d.casualOwnBucket is bool && d.casualAllowance is int
+        && d.casualAllowance >= 0 && d.casualAllowance <= 366
+        && optionalText(d,'companyName',200)
+        && (!('weeklyRestDays' in d) || (d.weeklyRestDays is int && d.weeklyRestDays >= 0 && d.weeklyRestDays <= 366));
+    }
+    match /employees/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && validEmployee(request.resource.data);
+      allow update: if isAdmin() && validEmployee(request.resource.data) && request.resource.data.code == resource.data.code;
+    }
+    match /leaves/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && validLeave(request.resource.data)
+        && exists(/databases/$(database)/documents/employees/$(request.resource.data.employeeId));
+      // Leave records are created or deleted by the current app, never edited.
+      allow update: if false;
+    }
+    match /departments/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && validDepartment(request.resource.data);
+      allow update: if false;
+    }
+    match /roles/{id} {
+      // Display roles do not grant actual access; accessAdmins is console managed.
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && validRole(request.resource.data);
+      allow update: if false;
+    }
+    match /settings/app {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && validSettings(request.resource.data);
+      allow delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
   }
 }
