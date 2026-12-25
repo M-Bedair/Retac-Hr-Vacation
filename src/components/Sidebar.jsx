@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom'
-import { BarChart3, CalendarCheck2, CalendarDays, LogOut, Settings, Users } from 'lucide-react'
+import { LayoutDashboard, BarChart3, CalendarCheck2, CalendarDays, LogOut, Settings, Users } from 'lucide-react'
 import Avatar from './Avatar'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
 
 export const NAV_ITEMS = [
+  { to: '/dashboard', key: 'nav.dashboard', icon: LayoutDashboard },
   { to: '/employees', key: 'nav.employees', icon: Users },
   { to: '/leaves', key: 'nav.leaves', icon: CalendarCheck2 },
   { to: '/calendar', key: 'nav.calendar', icon: CalendarDays },
@@ -29,7 +30,7 @@ export default function Sidebar({ open, onClose }) {
     <>
       {open ? <div className="fixed inset-0 z-30 bg-scrim/30 lg:hidden" onClick={onClose} /> : null}
       <aside
-        className={`fixed inset-y-0 start-0 z-40 flex w-[248px] flex-col border-e border-line bg-surface px-4 py-6 transition-transform duration-200 lg:static lg:!translate-x-0 ${open ? 'translate-x-0' : 'max-lg:invisible max-lg:-translate-x-full max-lg:rtl:translate-x-full'
+        className={`fixed inset-y-0 start-0 z-40 flex w-[248px] flex-col overflow-y-auto border-e border-line bg-surface px-4 py-6 transition-transform duration-200 lg:static lg:!translate-x-0 ${open ? 'translate-x-0' : 'max-lg:invisible max-lg:-translate-x-full max-lg:rtl:translate-x-full'
           }`}
       >
         <div className="px-2">

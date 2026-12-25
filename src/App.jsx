@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import Login from './pages/Login'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import Leaves from './pages/Leaves'
 import CalendarPage from './pages/CalendarPage'
 import Reports from './pages/Reports'
@@ -9,12 +9,16 @@ import Settings from './pages/Settings'
 import { useApp } from './state/AppContext'
 import { useI18n } from './i18n/I18nContext'
 
+const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Employees = lazy(() => import('./pages/Employees'))
 
 function Protected({ children }) {
   const { user, authReady, loading, failed, signOut } = useApp()
   const { t } = useI18n()
   const location = useLocation()
+  // Restore a protected entry URL only for a fresh session, never after sign-out.
+  const hadSession = useRef(false)
+  if (user) hadSession.current = true
   if (!authReady || loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas">
@@ -25,7 +29,7 @@ function Protected({ children }) {
       </div>
     )
   }
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!user) return <Navigate to="/login" replace state={hadSession.current ? null : { from: location.pathname + location.search + location.hash }} />
   if (failed) return (
     <main className="grid min-h-screen place-content-center gap-4 p-5">
       <p role="alert">{t('readFailed')}</p>
@@ -47,13 +51,14 @@ export default function App() {
           </Protected>
         }
       >
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/employees" element={<Employees />} />
         <Route path="/leaves" element={<Leaves />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
-      <Route path="*" element={<Navigate to="/employees" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
 }

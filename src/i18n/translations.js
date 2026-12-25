@@ -290,7 +290,7 @@ export const dictionaries = {
       calendar: 'التقويم',
       reports: 'التقارير',
       settings: 'الإعدادات',
-      dashboard: 'لوحة التحكم',
+      dashboard: 'لوحة المتابعة',
       mainMenu: 'القائمة الرئيسية',
       search: 'بحث',
       openMenu: 'فتح القائمة',

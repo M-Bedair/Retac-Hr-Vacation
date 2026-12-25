@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { ArrowRight, Lock, Mail } from 'lucide-react'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
@@ -9,14 +9,17 @@ import LanguageToggle from '../components/LanguageToggle'
 export default function Login() {
   const { signIn, user } = useApp()
   const { t } = useI18n()
-  const navigate = useNavigate()
+  const from = useLocation().state?.from
+  const destination = typeof from === 'string' && /^\/(dashboard|employees|leaves|calendar|reports|settings)\/?([?#]|$)/.test(from)
+    ? from
+    : '/dashboard'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  if (user) return <Navigate to="/employees" replace />
+  if (user) return <Navigate to={destination} replace />
 
   const submit = async (event) => {
     event.preventDefault()
@@ -26,7 +29,6 @@ export default function Login() {
 
     try {
       await signIn(email.trim(), password)
-      navigate('/employees', { replace: true })
     } catch {
       setError(t('login.error'))
     } finally {
