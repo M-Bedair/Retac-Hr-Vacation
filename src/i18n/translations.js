@@ -1,5 +1,6 @@
 export const dictionaries = {
   en: {
+    footer: { name: 'Leave Management', shortcuts: 'Page shortcuts', top: 'Back to top' },
     readFailed: 'Workspace unavailable. Check your connection and access.',
     retry: 'Retry',
     confirmDelete: 'Delete this record permanently?',
@@ -283,6 +284,7 @@ export const dictionaries = {
     },
   },
   ar: {
+    footer: { name: 'إدارة الإجازات', shortcuts: 'اختصارات الصفحات', top: 'العودة للأعلى' },
     readFailed: 'تعذر تحميل البيانات. تحقق من الاتصال وصلاحية الوصول.',
     retry: 'إعادة المحاولة',
     confirmDelete: 'هل تريد حذف السجل نهائيًا؟',

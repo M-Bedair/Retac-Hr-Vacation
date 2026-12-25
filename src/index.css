@@ -322,3 +322,54 @@ html[dir="rtl"] :is(h1, h2, h3, .label) { letter-spacing: normal; line-height: 1
     }
   }
 }
+
+.retac-footer {
+  --rim: linear-gradient(140deg, rgb(var(--accent)), #c49a45);
+  background-image:
+    radial-gradient(120% 80% at 50% -10%, rgb(var(--accent) / .12), transparent 60%),
+    radial-gradient(90% 70% at 50% 120%, rgb(var(--accent) / .07), transparent 55%);
+}
+.retac-footer hr {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--line)) 20% 80%, transparent);
+}
+.retac-footer .footer-icon[aria-current] {
+  color: rgb(var(--accent));
+  border-color: currentColor;
+}
+.retac-footer .footer-icon::after, .retac-footer button::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background: var(--rim);
+}
+.retac-footer .footer-icon::after {
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+}
+.retac-footer button::after {
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.retac-footer button:dir(rtl)::after { transform-origin: right; }
+.retac-footer :is(a, button):is(:hover, :focus-visible) { color: rgb(var(--accent)); }
+.retac-footer a:is(:hover, :focus-visible) {
+  box-shadow: 0 12px 26px rgb(var(--accent) / .24);
+}
+.retac-footer .footer-icon:is(:hover, :focus-visible)::after { opacity: 1; }
+.retac-footer button:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .retac-footer a, .retac-footer svg, .retac-footer button::after {
+    transition: transform .25s ease, color .25s ease, box-shadow .25s ease;
+  }
+  .retac-footer .footer-icon::after { transition: opacity .25s ease; }
+  .retac-footer a:is(:hover, :focus-visible) { transform: translateY(-3px); }
+  .retac-footer a:is(:hover, :focus-visible) svg { transform: scale(1.08); }
+}
