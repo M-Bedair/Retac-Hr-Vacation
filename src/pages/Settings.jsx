@@ -1,6 +1,8 @@
+import { SectionHeading } from '../components/SectionHeading'
+import DeleteAction from '../components/DeleteAction'
 import MagneticAction from '../components/MagneticAction'
 import { useEffect, useState } from 'react'
-import { Building2, Pencil, Check, Plus, RotateCcw, Save, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
+import { Building2, Pencil, Check, Plus, RotateCcw, Save, ShieldCheck, UserPlus } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
 import Avatar from '../components/Avatar'
 import { useApp } from '../state/AppContext'
@@ -102,11 +104,6 @@ export default function Settings() {
     } finally {
       setSaving(false)
     }
-  }
-
-  const remove = (action, linked = false) => {
-    if (linked) return setFailure(t('linkedRecord'))
-    if (window.confirm(t('confirmDelete'))) run(action)
   }
 
   const submitEmployee = async () => {
@@ -257,14 +254,13 @@ export default function Settings() {
                     aria-label={t('settings.editEmployee') + ' ' + employee.name}>
                     <Pencil size={16} />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => remove(() => deleteEmployee(employee.id), leaves.some((l) => l.employeeId === employee.id))}
-                    className="rounded-lg p-1.5 text-ink-300 transition hover:bg-danger-soft hover:text-danger"
+                  <DeleteAction
                     title={t('settings.removeEmployee')}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                    item={employee.name}
+                    disabled={saving}
+                    onDelete={() => run(() => deleteEmployee(employee.id))}
+                    onBlocked={leaves.some(l => l.employeeId === employee.id) ? () => setFailure(t('linkedRecord')) : undefined}
+                  />
                 </div>
               ))}
             </div>
@@ -275,8 +271,13 @@ export default function Settings() {
       {tab === 'departments' ? (
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
           <Card className="xl:col-span-2">
-            <CardHeader title={t('settings.addDepartment')} subtitle={t('settings.addDepartmentSub')} />
             <form onSubmit={(event) => { event.preventDefault(); run(submitDepartment) }} className="space-y-3">
+              <SectionHeading title={t('settings.addDepartment')} subtitle={t('settings.addDepartmentSub')}>
+                <MagneticAction type="submit" disabled={saving} className="btn-primary">
+                  <Building2 size={16} />
+                  {t('settings.addDepartment')}
+                </MagneticAction>
+              </SectionHeading>
               <div>
                 <label className="label">{t('settings.departmentName')}</label>
                 <input aria-label={t('settings.departmentName')} value={departmentForm.name} onChange={(event) => setDepartmentForm({ ...departmentForm, name: event.target.value })} className="input" placeholder={t('settings.deptPlaceholder')} />
@@ -285,10 +286,7 @@ export default function Settings() {
                 <label className="label">{t('settings.managerOptional')}</label>
                 <input aria-label={t('settings.managerOptional')} value={departmentForm.manager} onChange={(event) => setDepartmentForm({ ...departmentForm, manager: event.target.value })} className="input" placeholder={t('settings.managerPlaceholder')} />
               </div>
-              <MagneticAction type="submit" disabled={saving} className="btn-primary w-full">
-                <Building2 size={16} />
-                {t('settings.addDepartment')}
-              </MagneticAction>
+
             </form>
           </Card>
 
@@ -310,14 +308,13 @@ export default function Settings() {
                       {department.manager ? t('settings.manager', { name: department.manager }) : t('settings.noManager')} · {t('settings.employeesCount', { count })}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => remove(() => deleteDepartment(department.id), employees.some((e) => e.departmentId === department.id))}
-                    className="rounded-lg p-1.5 text-ink-300 transition hover:bg-danger-soft hover:text-danger"
+                  <DeleteAction
                     title={t('settings.removeDepartment')}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                    item={department.name}
+                    disabled={saving}
+                    onDelete={() => run(() => deleteDepartment(department.id))}
+                    onBlocked={employees.some(e => e.departmentId === department.id) ? () => setFailure(t('linkedRecord')) : undefined}
+                  />
                 </div>
               )
             })}
@@ -391,14 +388,12 @@ export default function Settings() {
                       </p>
                       {role.description ? <p className="mt-1 text-[11px] text-ink-400">{role.description}</p> : null}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => remove(() => deleteRole(role.id))}
-                      className="rounded-lg p-1.5 text-ink-300 transition hover:bg-danger-soft hover:text-danger"
+                    <DeleteAction
                       title={t('settings.removeRole')}
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                      item={role.name}
+                      disabled={saving}
+                      onDelete={() => run(() => deleteRole(role.id))}
+                    />
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {(role.permissions || []).map((key) => (

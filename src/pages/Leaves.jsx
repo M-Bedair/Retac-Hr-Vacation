@@ -1,7 +1,9 @@
+import { SectionHeading, SectionSearch } from '../components/SectionHeading'
+import DeleteAction from '../components/DeleteAction'
 import MagneticAction from '../components/MagneticAction'
 import { useMemo, useState } from 'react'
-import { CalendarPlus, Check, ChevronDown, Plus, Search, Trash2 } from 'lucide-react'
-import Card, { CardHeader } from '../components/Card'
+import { CalendarPlus, Check, ChevronDown, Plus } from 'lucide-react'
+import Card from '../components/Card'
 import Avatar from '../components/Avatar'
 import LeaveBadge from '../components/LeaveBadge'
 import { useApp } from '../state/AppContext'
@@ -37,7 +39,7 @@ function EmployeeSelect({ employees, value, onChange }) {
     <div className="relative">
       <button
         type="button"
-        aria-expanded={open} onClick={() => setOpen((prev) => !prev)}
+        aria-label={t('leaves.employee')} aria-expanded={open} onClick={() => setOpen((prev) => !prev)}
         className="flex h-[42px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-start text-sm outline-none focus:border-brand-300"
       >
         {selected ? (
@@ -56,15 +58,8 @@ function EmployeeSelect({ employees, value, onChange }) {
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div className="absolute start-0 end-0 top-[48px] z-20 overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
-            <div className="relative border-b border-line p-2">
-              <Search size={14} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-ink-300" />
-              <input
-                autoFocus
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('leaves.typeNameOrCode')}
-                className="h-9 w-full rounded-lg bg-canvas ps-8 pe-2 text-[13px] outline-none"
-              />
+            <div className="border-b border-line p-2">
+              <SectionSearch autoFocus label={t('leaves.typeNameOrCode')} value={query} onChange={setQuery} />
             </div>
             <div className="max-h-[220px] overflow-y-auto py-1">
               {options.map((employee) => (
@@ -227,22 +222,26 @@ export default function Leaves() {
   return (
     <div className="space-y-5">
       <Card>
-        <CardHeader title={t('leaves.addTitle')} subtitle={t('leaves.addSub')} />
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <label className="label">{t('leaves.employee')}</label>
+          <SectionHeading title={t('leaves.addTitle')} subtitle={t('leaves.addSub')}>
+            <div className="min-w-0 min-[561px]:w-[300px]">
               <EmployeeSelect employees={employees} value={employeeId} onChange={setEmployeeId} />
             </div>
-            <div className="lg:col-span-2">
+            <MagneticAction starBorder type="submit" disabled={busy} className="btn-primary">
+              <CalendarPlus size={16} />
+              {busy ? t('leaves.saving') : t('leaves.add')}
+            </MagneticAction>
+          </SectionHeading>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="min-w-0">
               <label className="label">{t('leaves.from')}</label>
               <input aria-label={t('leaves.from')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="input h-[42px]" />
             </div>
-            <div className="lg:col-span-2">
+            <div className="min-w-0">
               <label className="label">{t('leaves.to')}</label>
               <input aria-label={t('leaves.to')} type="date" value={to} onChange={(event) => setTo(event.target.value)} className="input h-[42px]" />
             </div>
-            <div className="lg:col-span-2">
+            <div className="min-w-0">
               <label className="label">{t('leaves.leaveType')}</label>
               <LeaveTypePicker value={type} onChange={setType} />
             </div>
@@ -276,10 +275,7 @@ export default function Leaves() {
               )}
               {type === 'official' ? <span className="text-success">{t('leaves.officialNotDeducted')}</span> : null}
             </div>
-            <MagneticAction starBorder type="submit" disabled={busy} className="btn-primary">
-              <CalendarPlus size={16} />
-              {busy ? t('leaves.saving') : t('leaves.add')}
-            </MagneticAction>
+
           </div>
 
           {error ? <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-xs font-semibold text-danger">{error}</p> : null}
@@ -288,7 +284,7 @@ export default function Leaves() {
       </Card>
 
       <Card padded={false}>
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-4">
           <div>
             <h3 className="text-[15px] font-bold text-ink-900">{t('leaves.records')}</h3>
             <p className="mt-0.5 text-xs text-ink-400">{t('leaves.recordsSub', { count: leaves.length })}</p>
@@ -348,16 +344,11 @@ export default function Leaves() {
                   </td>
                   <td className="px-5 py-3 text-[12px] text-ink-400">{leave.note || '—'}</td>
                   <td className="px-5 py-3 text-end">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm(t('confirmDelete'))) deleteLeave(leave.id).catch(() => setError(t('writeFailed')))
-                      }}
-                      className="rounded-lg p-1.5 text-ink-300 transition hover:bg-danger-soft hover:text-danger"
+                    <DeleteAction
                       title={t('leaves.deleteLeave')}
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                      item={[leave.employeeName, formatDate(leave.from, { locale }), formatDate(leave.to, { locale })].join(' · ')}
+                      onDelete={() => deleteLeave(leave.id).catch(() => setError(t('writeFailed')))}
+                    />
                   </td>
                 </tr>
               ))}

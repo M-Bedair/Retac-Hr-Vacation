@@ -1,3 +1,4 @@
+import { dictionaries } from '../src/i18n/translations.js'
 import { preview } from 'vite'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -39,7 +40,8 @@ try {
     else assert.ok(animations.includes(mode === 'rtl' ? 'reveal-theme-rtl' : 'reveal-theme'), JSON.stringify(animations))
     await page.reload()
     await select('dark', true)
-    assert.equal(await page.locator('input[type=email]').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(13, 16, 24)')
+    assert.equal(await page.locator('input[type=email]').evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(236, 239, 247, 0.03)')
+    assert.equal(await page.locator('.sign-in-card').evaluate(e => getComputedStyle(e).backdropFilter), 'blur(16px)')
     await theme.click()
     await select('light', false)
     await page.waitForTimeout(780)
@@ -133,7 +135,7 @@ try {
       await page.locator('#employee-name').fill('Motion Test')
       await clickMoving(submit)
       await page.getByText('Motion Test', { exact: true }).waitFor()
-      await page.locator('button[aria-label$="Motion Test"]').click()
+      await page.getByRole('button', { name: dictionaries[mode === 'rtl' ? 'ar' : 'en'].settings.editEmployee + ' Motion Test', exact: true }).click()
       await page.locator('#employee-name').fill('Motion Edited')
       await clickMoving(submit)
       await page.getByText('Motion Edited', { exact: true }).waitFor()

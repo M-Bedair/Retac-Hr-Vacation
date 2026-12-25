@@ -1,3 +1,4 @@
+import './Login.css'
 import PixelTrail from '../components/PixelTrail'
 import ThemeToggler from '../components/ThemeToggler'
 import MagneticAction from '../components/MagneticAction'
@@ -83,77 +84,40 @@ export default function Login() {
       {/* Right Side - Login Form */}
       <section className="flex min-h-[480px] items-center justify-center bg-white px-5 py-6 lg:py-12 lg:min-h-screen lg:bg-[#F4F5F7] dark:bg-canvas lg:dark:bg-canvas lg:px-10">
 
-        <div data-trail-exclude className="relative z-10 w-full max-w-[500px] rounded-3xl border border-[#E9EBEF] dark:border-line bg-white p-7 dark:bg-surface shadow-[0_12px_45px_rgba(16,42,76,0.06)] sm:p-10 lg:p-12">
-
-          <div>
-            <h2 className="login-shimmer mx-auto w-fit text-center text-3xl font-extrabold tracking-tight">
+        <div data-trail-exclude className="sign-in-card relative z-10">
+          <div className="text-center">
+            <div aria-hidden="true" className="sign-in-mark mx-auto grid place-items-center text-white">
+              <Lock size={21} />
+            </div>
+            <h2 className="login-shimmer mx-auto mt-3.5 w-fit text-[22px] font-extrabold tracking-tight">
               {t('login.title')}
             </h2>
-
-            <p className="mt-2 text-sm leading-6 text-[#89919D] dark:text-ink-500">
-              {t('login.subtitle')}
-            </p>
+            <p className="mt-1 text-sm text-ink-700">{t('login.subtitle')}</p>
           </div>
 
-          <form onSubmit={submit} className="mt-9 space-y-6">
-
-            {/* Email */}
-            <div>
-              <label
-                className="mb-2 block text-sm font-semibold text-[#344054] dark:text-ink-700"
-                htmlFor="email"
-              >
-                {t('login.email')}
-              </label>
-
-              <div className="relative">
-                <Mail
-                  size={19}
-                  className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[#98A2B3]"
-                />
-
-                <input
-                  id="email"
-                  type="email" autoComplete="username" dir="ltr"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder={t('login.emailPlaceholder')}
-                  required
-                  className="h-14 w-full rounded-xl border border-[#E4E7EC] bg-white ps-12 pe-4 text-sm text-[#25344A] dark:bg-canvas dark:text-ink-900 dark:border-ink-300 dark:focus:border-accent dark:placeholder:text-ink-400 outline-none transition-all placeholder:text-[#B0B7C3] hover:border-[#C9CED6] focus:border-[#102A4C] focus:ring-4 focus:ring-[#102A4C]/5"
-                />
-              </div>
+          <form onSubmit={submit} className="mt-[22px] space-y-[13px]">
+            <div className="sign-in-field">
+              <Mail size={18} aria-hidden="true" />
+              <input
+                id="email" name="email" type="email" autoComplete="username" dir="ltr"
+                value={email} onChange={event => setEmail(event.target.value)}
+                placeholder=" " required
+              />
+              <label htmlFor="email">{t('login.email')}</label>
             </div>
-
-            {/* Password */}
-            <div>
-              <label
-                className="mb-2 block text-sm font-semibold text-[#344054] dark:text-ink-700"
-                htmlFor="password"
-              >
-                {t('login.password')}
-              </label>
-
-              <div className="relative">
-                <Lock
-                  size={19}
-                  className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[#98A2B3]"
-                />
-
-                <input
-                  id="password"
-                  type="password" autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder={t('login.passwordPlaceholder')}
-                  required
-                  className="h-14 w-full rounded-xl border border-[#E4E7EC] bg-white ps-12 pe-4 text-sm text-[#25344A] dark:bg-canvas dark:text-ink-900 dark:border-ink-300 dark:focus:border-accent dark:placeholder:text-ink-400 outline-none transition-all placeholder:text-[#B0B7C3] hover:border-[#C9CED6] focus:border-[#102A4C] focus:ring-4 focus:ring-[#102A4C]/5"
-                />
-              </div>
+            <div className="sign-in-field">
+              <Lock size={18} aria-hidden="true" />
+              <input
+                id="password" name="password" type="password" autoComplete="current-password"
+                value={password} onChange={event => setPassword(event.target.value)}
+                placeholder=" " required
+              />
+              <label htmlFor="password">{t('login.password')}</label>
             </div>
 
             {/* Error */}
             {error && (
-              <p className="rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600 dark:bg-danger-soft dark:text-danger">
+              <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600 dark:bg-danger-soft dark:text-danger">
                 {error}
               </p>
             )}
@@ -162,7 +126,7 @@ export default function Login() {
             <MagneticAction starBorder
               type="submit"
               disabled={busy}
-              className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#102A4C] dark:bg-[#234B78] dark:hover:bg-[#305F92] text-sm font-bold text-white shadow-sm transition-all hover:bg-[#193B63] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+              className="sign-in-submit flex h-[50px] w-full items-center justify-center gap-3 rounded-xl text-[15px] font-bold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? t('login.submitting') : t('login.submit')}
 
@@ -174,7 +138,7 @@ export default function Login() {
 
           </form>
 
-          <div className="mt-8 border-t border-[#EEF0F2] dark:border-line flex items-center gap-2 pt-6">
+          <div className="mt-5 flex items-center justify-center gap-2 border-t border-line pt-4">
             <LanguageToggle />
             <ThemeToggler />
           </div>
