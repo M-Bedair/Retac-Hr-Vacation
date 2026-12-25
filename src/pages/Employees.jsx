@@ -1,7 +1,9 @@
+import Modal from '../components/Modal'
+import useEmployeeEditor from '../components/useEmployeeEditor'
 import { SectionHeading, SectionSearch } from '../components/SectionHeading'
 import MagneticAction from '../components/MagneticAction'
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { ChevronRight, UserPlus } from 'lucide-react'
 import Card from '../components/Card'
 import Avatar from '../components/Avatar'
@@ -22,6 +24,13 @@ const columns = [
 ]
 
 export default function Employees() {
+  const [creating, setCreating] = useState(false)
+  const [created, setCreated] = useState('')
+  const closeEditor = () => { if (!pending) setCreating(false) }
+  const { employeeEditor, startForm, pending } = useEmployeeEditor(message => {
+    setCreated(message)
+    setCreating(false)
+  }, closeEditor)
   const { employees, leaves, settings, rows, departments, grouped } = useEmployeeBalances()
   const { t, locale } = useI18n()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -84,6 +93,8 @@ export default function Employees() {
 
   return (
     <div className="flex flex-col gap-5">
+      {created && <p role="status" className="text-success">{created}</p>}
+      <Modal open={creating} title={t('settings.addEmployee')} onClose={closeEditor}>{employeeEditor}</Modal>
       <Card padded={false}>
         <div className="px-5 pt-4">
           <SectionHeading title={<>{t('employees.tableTitle')} <span aria-live="polite" className="text-sm font-medium text-accent">
@@ -105,7 +116,7 @@ export default function Employees() {
                 </option>
               ))}
             </select>
-            <MagneticAction starBorder as={Link} to="/settings" className="btn-primary h-10">
+            <MagneticAction starBorder type="button" onClick={() => { setCreated(''); startForm(); setCreating(true) }} className="btn-primary h-10">
               <UserPlus size={16} /> {t('settings.addEmployee')}
             </MagneticAction>
           </SectionHeading>

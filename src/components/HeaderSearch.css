@@ -4,7 +4,8 @@
   --shade: transparent;
   position: relative;
   isolation: isolate;
-  width: clamp(190px, 19vw, 260px);
+  width: clamp(165px, 19vw, 260px);
+  margin-inline: 12px;
   height: 44px;
 }
 .dark .hr-search { --base: #1c191c; --shade: #000; }

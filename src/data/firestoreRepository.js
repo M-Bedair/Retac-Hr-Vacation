@@ -6,6 +6,7 @@ import {
   doc,
   onSnapshot,
   setDoc,
+  serverTimestamp,
   updateDoc,
 } from 'firebase/firestore'
 import {
@@ -19,7 +20,7 @@ import {
 import { auth, db } from '../lib/firebase'
 import { DEFAULT_SETTINGS } from '../lib/leaveRules'
 
-const COLLECTIONS = ['employees', 'leaves', 'departments', 'roles']
+const COLLECTIONS = ['employees', 'leaves', 'departments', 'roles', 'credits']
 
 // Firestore data layer. Same shape as the demo repository so the UI does not change.
 export const firestoreRepository = {
@@ -92,6 +93,14 @@ export const firestoreRepository = {
 
   async deleteEmployee(id) {
     await deleteDoc(doc(db, 'employees', id))
+  },
+
+  async addCredit(credit) {
+    // Create-only rules prevent a concurrent second award for this employee and date.
+    const id = credit.employeeId + '_' + credit.workDate
+    await setDoc(doc(db, 'credits', id), {
+      ...credit, createdAt: serverTimestamp(), createdBy: auth.currentUser.uid,
+    })
   },
 
   async addLeave(leave) {

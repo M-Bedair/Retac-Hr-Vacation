@@ -70,7 +70,7 @@ try {
       if (kind === 'Employee') await page.locator('footer a[href="/settings"]').click()
       if (kind !== 'Leave') {
         await page.getByRole('button', { name: t.settings['tab' + kind + 's'], exact: true }).click()
-        await page.locator('main form input').first().fill('QA ' + kind)
+        await page.locator(kind === 'Employee' ? '#employee-name' : 'main form input').first().fill('QA ' + kind)
         await page.locator('main form button[type=submit]').click()
       }
       const list = page.getByTitle(kind === 'Leave' ? t.leaves.deleteLeave : t.settings['remove' + kind], { exact: true })

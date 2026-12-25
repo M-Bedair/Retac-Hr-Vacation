@@ -1,7 +1,9 @@
+import CreditForm from '../components/CreditForm'
+import Modal from '../components/Modal'
 import { SectionHeading, SectionSearch } from '../components/SectionHeading'
 import DeleteAction from '../components/DeleteAction'
 import MagneticAction from '../components/MagneticAction'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useRef } from 'react'
 import { CalendarPlus, Check, ChevronDown, Plus } from 'lucide-react'
 import Card from '../components/Card'
 import Avatar from '../components/Avatar'
@@ -145,6 +147,12 @@ export default function Leaves() {
   const { employees, leaves, settings, addLeave, deleteLeave } = useApp()
   const { t, locale } = useI18n()
   const { theme } = useTheme()
+  const [dialog, setDialog] = useState('')
+  const [note, setNote] = useState('')
+  const saving = useRef(false)
+  const ar = locale === 'ar'
+  const creditTitle = ar ? 'إضافة رصيد تعويضي' : 'Add compensatory leave'
+  const close = () => { if (!busy) { setDialog(''); setError('') } }
   const [employeeId, setEmployeeId] = useState('')
   const [type, setType] = useState('annual')
   const [from, setFrom] = useState(todayISO())
@@ -186,10 +194,11 @@ export default function Leaves() {
     setError('')
     setFlash('')
     if (!selected) return setError(t('leaves.errEmployee'))
-    if (busy) return
+    if (busy || saving.current) return
     if (!from || !to || (!days && to >= from)) return setError(t('leaves.errDates'))
     if (to < from) return setError(t('leaves.errOrder'))
 
+    saving.current = true
     setBusy(true)
     try {
       await addLeave({
@@ -200,7 +209,7 @@ export default function Leaves() {
         type,
         from,
         to,
-        days,
+        days, note: note.trim(),
       })
       setFlash(
         t('leaves.flash', {
@@ -212,26 +221,26 @@ export default function Leaves() {
         }),
       )
       setEmployeeId('')
+      setDialog('')
     } catch {
       setError(t('leaves.errSave'))
     } finally {
+      saving.current = false
       setBusy(false)
     }
   }
 
   return (
     <div className="space-y-5">
-      <Card>
+      <Modal open={dialog === 'credit'} title={creditTitle} onClose={close}>
+        <CreditForm busy={busy} setBusy={setBusy} onCancel={close} onSaved={() => {
+          setDialog('')
+          setFlash(ar ? 'تمت إضافة الرصيد التعويضي' : 'Compensatory leave credited')
+        }} />
+      </Modal>
+      <Modal open={dialog === 'leave'} title={t('leaves.addTitle')} subtitle={t('leaves.addSub')} onClose={close}>
         <form onSubmit={submit} className="space-y-4">
-          <SectionHeading title={t('leaves.addTitle')} subtitle={t('leaves.addSub')}>
-            <div className="min-w-0 min-[561px]:w-[300px]">
-              <EmployeeSelect employees={employees} value={employeeId} onChange={setEmployeeId} />
-            </div>
-            <MagneticAction starBorder type="submit" disabled={busy} className="btn-primary">
-              <CalendarPlus size={16} />
-              {busy ? t('leaves.saving') : t('leaves.add')}
-            </MagneticAction>
-          </SectionHeading>
+          <EmployeeSelect employees={employees} value={employeeId} onChange={setEmployeeId} />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div className="min-w-0">
               <label className="label">{t('leaves.from')}</label>
@@ -278,16 +287,37 @@ export default function Leaves() {
 
           </div>
 
-          {error ? <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-xs font-semibold text-danger">{error}</p> : null}
-          {flash ? <p className="rounded-xl bg-success-soft px-3.5 py-2.5 text-xs font-semibold text-success">{flash}</p> : null}
+          {selected && days > 0 && leaves.some(l => l.employeeId === selected.id && l.from <= to && l.to >= from) &&
+            <p role="status" className="text-sm text-danger">{ar ? 'الفترة تتداخل مع إجازة مسجلة. راجع التواريخ قبل الحفظ.' : 'These dates overlap an existing leave. Check the dates before saving.'}</p>}
+          <label className="block text-sm">{t('leaves.note')}
+            <textarea className="input" value={note} maxLength={1000} onChange={e => setNote(e.target.value)} />
+          </label>
+          {error && <p role="alert" className="text-danger">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <MagneticAction starBorder type="submit" disabled={busy} className="btn-primary">
+              {busy ? t('leaves.saving') : t('leaves.add')}
+            </MagneticAction>
+            <button type="button" className="btn-ghost" disabled={busy} onClick={close}>{t('settings.cancel')}</button>
+          </div>
         </form>
-      </Card>
+      </Modal>
+      {flash && <p role="status" className="text-success">{flash}</p>}
+      {error && !dialog && <p role="alert" className="text-danger">{error}</p>}
 
       <Card padded={false}>
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-4">
           <div>
             <h3 className="text-[15px] font-bold text-ink-900">{t('leaves.records')}</h3>
             <p className="mt-0.5 text-xs text-ink-400">{t('leaves.recordsSub', { count: leaves.length })}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-ghost" onClick={() => {
+              setError(''); setFlash(''); setDialog('credit')
+            }}>{creditTitle}</button>
+            <MagneticAction starBorder type="button" className="btn-primary" onClick={() => {
+              setEmployeeId(''); setType('annual'); setFrom(todayISO()); setTo(todayISO())
+              setNote(''); setError(''); setFlash(''); setDialog('leave')
+            }}><CalendarPlus size={16} />{t('leaves.addTitle')}</MagneticAction>
           </div>
           <div className="flex flex-wrap gap-2">
             {LEAVE_TYPES.map((item) => {
@@ -363,6 +393,16 @@ export default function Leaves() {
           </table>
         </div>
       </Card>
+      {settings.credits.length > 0 && <details className="card p-4">
+        <summary className="cursor-pointer font-bold">{ar ? 'سجل الرصيد التعويضي' : 'Compensatory leave history'}</summary>
+        {[...settings.credits].sort((a,b) => b.workDate.localeCompare(a.workDate)).map(c => (
+          <div key={c.id} className="flex flex-wrap gap-3 border-b border-line py-3 text-sm">
+            <strong>{employees.find(e => e.id === c.employeeId)?.name || c.employeeId}</strong>
+            <bdi>{c.workDate}</bdi><span className="break-all">{c.reason}</span>
+            <bdi dir="ltr">+{c.days} · {c.before} → {c.after}</bdi>
+          </div>
+        ))}
+      </details>}
     </div>
   )
 }

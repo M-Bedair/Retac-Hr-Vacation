@@ -1,24 +1,30 @@
 import GlareCard from '../components/GlareCard'
 import { useMemo, useState } from 'react'
-import { CalendarRange, CheckCircle2, XCircle } from 'lucide-react'
+import { CheckCircle2, XCircle } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
 import Avatar from '../components/Avatar'
 import LeaveBadge from '../components/LeaveBadge'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
-import { computeBalance } from '../lib/leaveRules'
-import { daysInclusive, daysInWindow, formatDate, isoOf, todayISO } from '../lib/date'
+import { computeBalance, debitsAnnual } from '../lib/leaveRules'
+import { daysInclusive, daysInWindow, formatDate, todayISO } from '../lib/date'
 
 export default function Reports() {
   const { employees, leaves, settings } = useApp()
   const { t, locale } = useI18n()
   const today = todayISO()
   const [employeeId, setEmployeeId] = useState(employees[0]?.id || '')
-  const [from, setFrom] = useState(isoOf(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))
-  const [to, setTo] = useState(isoOf(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)))
+  const ar = locale === 'ar'
+  const [from, setFrom] = useState(today.slice(0,4) + '-01-01')
+  const [to, setTo] = useState(today.slice(0,4) + '-12-31')
+  const [year, setYear] = useState(today.slice(0,4))
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const first = Number(from.slice(0,4))
+  const last = Number(to.slice(0,4))
 
   const employee = employees.find((item) => item.id === employeeId) || employees[0]
-  const validRange = daysInclusive(from, to) > 0
+  const validRange = daysInclusive(from, to) > 0 && from.length === 10 && to.length === 10 && first >= 1000
 
   const matches = useMemo(() => {
     if (!employee || !validRange) return []
@@ -30,7 +36,32 @@ export default function Reports() {
 
   const totalDays = matches.filter((leave) => leave.type !== 'official').reduce((acc, leave) => acc + leave.daysInRange, 0)
   const officialDays = matches.filter((leave) => leave.type === 'official').reduce((acc, leave) => acc + leave.daysInRange, 0)
-  const balance = employee ? computeBalance(employee, leaves, settings) : null
+  const years = useMemo(() => employee && validRange
+    ? Array.from({length: last-first+1}, (_, i) => computeBalance(employee, leaves, settings, first+i))
+    : [], [employee, leaves, settings, first, last, validRange])
+  const balance = years.at(-1)
+  const annualLabels = ar
+    ? ['السنة الكاملة','الأساسي','تعويضي','السنوي','الراحات','الإجمالي','المخصوم','المتبقي']
+    : ['Full year','Base','Credit','Annual','Weekly rest','Total','Deducted','Remaining']
+  const annualRows = years.map(b => [b.year,b.baseAnnual,b.credited,b.annualEntitlement,b.weeklyRest,b.yearlyTotal,b.deducted,b.remaining])
+  const records = matches.map(l => [t('leaveTypes.'+l.type), l.from < from ? from : l.from, l.to > to ? to : l.to,
+    l.daysInRange, debitsAnnual(l.type,settings) ? l.daysInRange : 0])
+  const totals = [ar ? 'مجموع الفترة' : 'Period totals', '', '', totalDays + officialDays, records.reduce((sum,r) => sum + r[4],0)]
+
+  async function download(format) {
+    if (!balance || busy) return
+    setBusy(true)
+    setFailed(false)
+    try {
+      const { downloadReport } = await import('../lib/reportFiles')
+      await downloadReport([[employee.name, employee.code], [from,to], annualLabels, ...annualRows,
+        ar ? ['النوع','من','إلى','الأيام','المخصوم'] : ['Type','From','To','Days','Deducted'], ...records, totals], ar, format)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const everyone = useMemo(() => {
     if (!validRange) return []
@@ -63,19 +94,37 @@ export default function Reports() {
           </div>
           <div>
             <label className="label">{t('reports.from')}</label>
-            <input aria-label={t('reports.from')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="input h-[42px]" />
+            <input aria-label={t('reports.from')} type="date" value={from} onChange={(event) => { setFrom(event.target.value); setYear('') }} className="input h-[42px]" />
           </div>
           <div>
             <label className="label">{t('reports.to')}</label>
-            <input aria-label={t('reports.to')} type="date" value={to} onChange={(event) => setTo(event.target.value)} className="input h-[42px]" />
+            <input aria-label={t('reports.to')} type="date" value={to} onChange={(event) => { setTo(event.target.value); setYear('') }} className="input h-[42px]" />
           </div>
-          <div className="flex items-end">
-            <div className="flex h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-canvas px-3 text-[12px] font-semibold text-ink-500">
-              <CalendarRange size={15} className="text-accent" />
-              {validRange ? `${formatDate(from, { locale })} → ${formatDate(to, { locale })}` : t('reports.pickPeriod')}
-            </div>
-          </div>
+          <label><span className="label">{ar ? 'السنة الكاملة' : 'Full year'}</span>
+            <input className="input h-[42px]" type="number" min="1000" max="9999" value={year} onChange={e => {
+                const y = e.target.value
+                setYear(y)
+                if (/^[1-9]\d{3}$/.test(y)) {
+                  setFrom(y + '-01-01')
+                  setTo(y + '-12-31')
+                }
+              }} />
+          </label>
         </div>
+        {balance && <>
+          <div className="mt-4 overflow-x-auto" tabIndex={0}>
+            <table className="w-full whitespace-nowrap text-center text-xs">
+              <thead><tr>{annualLabels.map(h => <th className="p-2" key={h}>{h}</th>)}</tr></thead>
+              <tbody>{annualRows.map(row => <tr key={row[0]}>{row.map((v,i) => <td className="p-2" key={i}>{v}</td>)}</tr>)}</tbody>
+            </table>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <span className="text-sm max-sm:w-full">{ar ? 'المخصوم خلال الفترة' : 'Period deductions'} · {totals[4]}</span>
+            {['pdf','xlsx'].map(fmt => <button type="button" className="btn-primary" key={fmt} disabled={busy}
+              onClick={() => download(fmt)}>{ar ? 'تحميل' : 'Download'} {fmt === 'pdf' ? 'PDF' : 'Excel'}</button>)}
+            {failed && <span role="alert">{ar ? 'تعذر إنشاء التقرير' : 'Report generation failed'}</span>}
+          </div>
+        </>}
       </Card>
 
       {!validRange || !employee ? (
@@ -115,7 +164,7 @@ export default function Reports() {
         {balance ? (
           <GlareCard className="flex flex-wrap items-center gap-4 rounded-xl bg-surface px-4 py-3">
             <div>
-              <p className="text-[10px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">{t('reports.balanceNow')}</p>
+              <p className="text-[10px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">{annualLabels[7]} · {last}</p>
               <p className={`text-[17px] font-extrabold ${balance.remaining < 0 ? 'text-danger' : 'text-ink-900'}`}>
                 {balance.remaining} {t('d')}
               </p>
@@ -139,7 +188,7 @@ export default function Reports() {
               {employee?.name} · {employee?.code}
             </p>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full min-w-[560px] text-start text-sm">
               <thead className="bg-canvas text-[11px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">
                 <tr>
@@ -155,8 +204,8 @@ export default function Reports() {
                     <td className="px-5 py-3">
                       <LeaveBadge type={leave.type} />
                     </td>
-                    <td className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.from, { locale })}</td>
-                    <td className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.to, { locale })}</td>
+                    <td className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.from < from ? from : leave.from, { locale })}</td>
+                    <td className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.to > to ? to : leave.to, { locale })}</td>
                     <td className="px-5 py-3 text-[13px] font-bold text-ink-900">{leave.daysInRange}</td>
                   </tr>
                 ))}

@@ -66,8 +66,15 @@ export function weeklyRestAllowance(settings = DEFAULT_SETTINGS, employee) {
   return validEntitlement(rest) ? rest : WEEKLY_REST_DAYS
 }
 
-export function yearlyTotal(employee, refISO, settings) {
-  return annualEntitlement(employee, refISO) + weeklyRestAllowance(settings, employee)
+export function compensation(employee, year, settings) {
+  if (!employee?.id) return 0
+  return (settings?.credits || []).reduce((sum, credit) =>
+    credit.employeeId === employee.id && credit.year === String(year) && validEntitlement(credit.days)
+      ? sum + credit.days : sum, 0)
+}
+
+export function yearlyTotal(employee, refISO = todayISO(), settings) {
+  return annualEntitlement(employee, refISO) + weeklyRestAllowance(settings, employee) + compensation(employee, refISO.slice(0, 4), settings)
 }
 
 export function debitsAnnual(type, settings = DEFAULT_SETTINGS) {
@@ -78,8 +85,10 @@ export function debitsAnnual(type, settings = DEFAULT_SETTINGS) {
 export function computeBalance(employee, leaves, settings = DEFAULT_SETTINGS, year = new Date().getFullYear()) {
   // Current year uses completed service today. Other years use the closing date.
   const ref = Number(year) === new Date().getFullYear() ? todayISO() : year + '-12-31'
-  const annual = annualEntitlement(employee, ref)
-  const total = yearlyTotal(employee, ref, settings)
+  const baseAnnual = annualEntitlement(employee, ref)
+  const credited = compensation(employee, year, settings)
+  const annual = baseAnnual + credited
+  const total = annual + weeklyRestAllowance(settings, employee)
   const casualAllowance = settings.casualAllowance ?? 7
   const mine = leaves.filter((l) => l.employeeId === employee.id)
 
@@ -100,7 +109,7 @@ export function computeBalance(employee, leaves, settings = DEFAULT_SETTINGS, ye
 
   return {
     year,
-    annualEntitlement: annual,
+    baseAnnual, credited, annualEntitlement: annual,
     weeklyRest: total - annual,
     yearlyTotal: total,
     casualAllowance,

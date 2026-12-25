@@ -141,6 +141,7 @@ try {
       await clickMoving(submit)
       await page.getByText('Motion Edited', { exact: true }).waitFor()
       await page.locator('nav a[href="/leaves"]').click()
+      await page.getByRole('button', { name: dictionaries[mode === 'rtl' ? 'ar' : 'en'].leaves.addTitle, exact: true }).click()
       await page.locator('form button').first().click()
       await page.getByText('Motion Edited', { exact: true }).click()
       await clickMoving(submit)

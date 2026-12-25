@@ -89,6 +89,13 @@ export const localRepository = {
     })
   },
 
+  async addCredit(credit) {
+    const id = credit.employeeId + '_' + credit.workDate
+    const credits = state.credits || []
+    if (credits.some(entry => entry.id === id)) throw Error('Duplicate')
+    commit({ ...state, credits: [...credits, { ...credit, id, createdBy: readSession().uid, createdAt: new Date().toISOString() }] })
+  },
+
   async addLeave(leave) {
     const record = { ...leave, id: uid('lv'), createdAt: new Date().toISOString() }
     commit({ ...state, leaves: [...state.leaves, record] })

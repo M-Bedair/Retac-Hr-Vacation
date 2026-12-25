@@ -3,17 +3,17 @@ import { useMemo } from 'react'
 import { ArrowDownRight, ArrowUpRight, CalendarClock, UserCheck, Users, Wallet } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
 import StatCard from '../components/StatCard'
-import { DonutChart, TrendChart } from '../components/Charts'
+import { TrendChart } from '../components/Charts'
 import { useI18n } from '../i18n/I18nContext'
-import { leaveStyle } from '../lib/themeColors'
-import { useTheme } from '../state/ThemeContext'
+import HolidayCalendar from '../components/HolidayCalendar'
+
 import { daysInWindow, isoOf, monthShort, todayISO } from '../lib/date'
 import useEmployeeBalances from '../state/useEmployeeBalances'
 
 export default function Dashboard() {
   const { employees, leaves, year, rows, grouped, departments } = useEmployeeBalances()
   const { t, locale } = useI18n()
-  const { theme } = useTheme()
+
   const today = todayISO()
 
   const totals = summarizeBalances(rows)
@@ -21,12 +21,6 @@ export default function Dashboard() {
   const onLeaveToday = employees.filter((employee) =>
     grouped.get(employee.id)?.some((leave) => leave.employeeId === employee.id && leave.type !== 'official' && leave.from <= today && leave.to >= today),
   ).length
-
-  const donutData = [
-    { name: t('leaveTypes.annual'), value: totals.annualUsed, color: leaveStyle('annual', theme).color },
-    { name: t('leaveTypes.casual'), value: totals.casualUsed, color: leaveStyle('casual', theme).color },
-    { name: t('leaveTypes.official'), value: totals.officialUsed, color: leaveStyle('official', theme).color },
-  ].filter((item) => item.value > 0)
 
   const trendData = useMemo(
     () =>
@@ -65,34 +59,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-        <Card className="xl:col-span-2">
-          <CardHeader title={t('employees.usageByType')} subtitle={t('employees.usageByTypeSub', { year })} />
-          <DonutChart
-            data={donutData}
-            total={totals.annualUsed + totals.casualUsed + totals.officialUsed}
-            centerLabel={t('employees.daysRecorded')}
-            daysLabel={t('days')}
-            emptyLabel={t('charts.noData')}
-          />
-          <div className="mt-4 space-y-2">
-            {donutData.length ? (
-              donutData.map((item) => (
-                <div key={item.name} className="flex items-center justify-between rounded-lg bg-canvas px-3 py-2">
-                  <span className="flex items-center gap-2 text-[12px] font-semibold text-ink-700">
-                    <span className="h-2 w-2 rounded-full" style={{ background: item.color }} />
-                    {item.name}
-                  </span>
-                  <span className="text-[12px] font-bold text-ink-900">
-                    {item.value} {t('d')}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <p className="text-[12px] text-ink-400">{t('employees.noLeaveYear')}</p>
-            )}
-          </div>
-        </Card>
-
+        <HolidayCalendar />
         <Card className="xl:col-span-3">
           <CardHeader
             title={t('employees.daysByMonth')}

@@ -2,7 +2,7 @@ import './HeaderSearch.css'
 import LogoutButton from './LogoutButton'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, Menu, Search, Settings as SettingsIcon } from 'lucide-react'
+import { Menu, Search } from 'lucide-react'
 import Avatar from './Avatar'
 import LanguageToggle from './LanguageToggle'
 import { useApp } from '../state/AppContext'
@@ -10,20 +10,16 @@ import { useI18n } from '../i18n/I18nContext'
 import ThemeToggler from './ThemeToggler'
 
 export default function Navbar({ title, onOpenMenu }) {
-  const { employees, user, signOut } = useApp()
+  const { employees, signOut } = useApp()
   const { t } = useI18n()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const searchRef = useRef(null)
-  const menuRef = useRef(null)
+
 
   useEffect(() => {
     const onClick = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setMenuOpen(false)
-      }
       if (!searchRef.current?.contains(event.target)) {
         setSearchOpen(false)
       }
@@ -47,8 +43,8 @@ export default function Navbar({ title, onOpenMenu }) {
   }
 
   return (
-    <header className="flex h-[76px] shrink-0 items-center justify-between gap-1 px-2 sm:gap-4 sm:px-6 lg:px-8">
-      <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+    <header className="flex min-h-[76px] flex-wrap shrink-0 items-center justify-between gap-1 px-2 sm:gap-4 sm:px-6 lg:px-8">
+      <div className="flex min-w-0 max-md:w-full items-center gap-1 sm:gap-3">
         <button type="button" onClick={onOpenMenu} className="rounded-xl border border-line bg-surface p-2 text-ink-500 lg:hidden" aria-label={t('nav.openMenu')}>
           <Menu size={18} />
         </button>
@@ -57,8 +53,7 @@ export default function Navbar({ title, onOpenMenu }) {
         </h1>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1 sm:gap-3">
-        <div className="relative hidden md:block" ref={searchRef}
+        <div className="relative mx-auto hidden md:block" ref={searchRef}
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchOpen(false) }}
           onKeyDown={event => {
             const input = searchRef.current.querySelector('input')
@@ -115,39 +110,13 @@ export default function Navbar({ title, onOpenMenu }) {
           ) : null}
         </div>
 
+      <div className="flex shrink-0 items-center gap-1 sm:gap-3 max-md:w-full max-md:justify-between">
         <ThemeToggler />
         <LanguageToggle />
 
-        <div className="relative" ref={menuRef}>
-          <button
-            type="button"
-            onClick={() => setMenuOpen((value) => !value)}
-            className="flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 ps-1.5 pe-1.5 sm:pe-2.5 transition hover:border-brand-200"
-            aria-label={user?.displayName || t('member')}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-          >
-            <Avatar name={user?.displayName || t('member')} size={32} />
-            <span className="hidden max-w-24 xl:max-w-36 truncate text-[13px] font-bold text-ink-900 sm:block">{user?.displayName || t('member')}</span>
-            <ChevronDown size={15} className="hidden sm:block text-ink-400" />
-          </button>
-          {menuOpen ? (
-            <div role="menu" className="absolute end-0 top-[54px] z-30 w-[224px] overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-pop">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  navigate('/settings')
-                }}
-                className="flex w-full items-center gap-2.5 px-4 py-2.5 text-start text-[13px] font-semibold text-ink-700 transition hover:bg-canvas"
-              >
-                <SettingsIcon size={16} className="text-ink-400" />
-                {t('nav.settings')}
-              </button>
-              <LogoutButton role="menuitem" onClick={signOut} />
-            </div>
-          ) : null}
+        <div className="flex items-center gap-2">
+          <span dir="ltr" className="text-xs font-bold sm:text-sm">Administrator</span>
+          <div className="account-exit"><LogoutButton onClick={signOut} /></div>
         </div>
       </div>
     </header>

@@ -24,7 +24,7 @@ function Logo() {
 }
 
 export default function Sidebar({ open, onClose }) {
-  const { user, signOut, mode } = useApp()
+  const { signOut } = useApp()
   const { t } = useI18n()
   const [pinned, setPinned] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -43,7 +43,7 @@ export default function Sidebar({ open, onClose }) {
     onClose()
   }
 
-  const roleLabel = !user?.role ? t('member') : user.role === 'Admin' ? t('admin') : user.role
+
 
   return (
     <>
@@ -113,15 +113,11 @@ export default function Sidebar({ open, onClose }) {
         </nav>
 
         <div className="mt-auto pt-6">
-          <div title={mode === 'firebase' ? t('nav.firestore') : t('nav.demo')} className="mb-3 flex items-center gap-2 rounded-xl bg-canvas px-3 lg:px-[17px] py-2">
-            <span className={`h-2 w-2 shrink-0 rounded-full ${mode === 'firebase' ? 'bg-[#22C55E]' : 'bg-[#F59E0B]'}`} />
-            <span className="rail-label text-[11px] font-semibold text-ink-500">{mode === 'firebase' ? t('nav.firestore') : t('nav.demo')}</span>
-          </div>
           <div className="flex items-center gap-2.5 rounded-xl border border-line px-2.5 py-2 lg:px-1">
-            <Avatar name={user?.displayName || t('member')} size={34} />
+            <Avatar name={'Administrator'} size={34} />
             <div className="rail-label min-w-0 flex-1">
-              <p className="truncate text-[13px] font-bold text-ink-900">{user?.displayName || t('member')}</p>
-              <p className="truncate text-[11px] text-ink-400">{roleLabel}</p>
+              <p className="truncate text-[13px] font-bold text-ink-900">{'Administrator'}</p>
+
             </div>
           </div>
           <div className="rail-label">

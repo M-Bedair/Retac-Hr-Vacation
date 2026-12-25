@@ -97,3 +97,14 @@ test('cross-year leave splits by calendar year with automatic or custom totals',
   const custom = { ...employee, annualLeaveEntitlement: 25, weeklyRestEntitlement: 40 }
   assert.equal(computeBalance(custom, [crossing], {}, 2025).remaining, 62)
 })
+
+test('compensation adds to annual only, isolated by employee and year', () => {
+  const staff = { ...employee, annualLeaveEntitlement: 21, weeklyRestEntitlement: 52 }
+  const rows = [{ ...leave, from: '2024-01-01', to: '2024-01-20' }]
+  const credit = { year: '2024', employeeId: staff.id, days: 1 }
+  const settings = { credits: [credit, { ...credit, employeeId: 'b' }, { ...credit, days: -1 }] }
+  assert.equal(computeBalance(staff, rows, {}, 2024).remaining, 53)
+  const b = computeBalance(staff, rows, settings, 2024)
+  assert.deepEqual([b.baseAnnual,b.credited,b.annualEntitlement,b.weeklyRest,b.yearlyTotal,b.remaining], [21,1,22,52,74,54])
+  assert.equal(computeBalance(staff, rows, settings, 2025).remaining, 73)
+})

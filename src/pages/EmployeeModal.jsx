@@ -3,11 +3,11 @@ import { useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import Modal from '../components/Modal'
 import LeaveBadge from '../components/LeaveBadge'
-import Avatar from '../components/Avatar'
+import EmployeeSummary from '../components/EmployeeSummary'
 import { computeBalance } from '../lib/leaveRules'
 import { chartColors } from '../lib/themeColors'
 import { useTheme } from '../state/ThemeContext'
-import { addMonths, daysInWindow, formatDate, isoOf, monthLabel, serviceYears, startOfMonth } from '../lib/date'
+import { addMonths, daysInWindow, formatDate, isoOf, monthLabel, startOfMonth } from '../lib/date'
 import { useI18n } from '../i18n/I18nContext'
 
 function Tile({ label, value, tone = 'default' }) {
@@ -64,21 +64,7 @@ export default function EmployeeModal({ employee, open, onClose, leaves, setting
 
   return (
     <Modal open={open} onClose={onClose} title={emp.name} subtitle={`${emp.code} · ${emp.jobTitle} · ${emp.department}`} width="max-w-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas px-4 py-3">
-        <div className="flex items-center gap-3">
-          <Avatar name={emp.name} size={42} />
-          <div>
-            <p className="text-sm font-bold text-ink-900">{emp.name}</p>
-            <p className="text-[11px] text-ink-400">
-              {t('employeeModal.joined', { date: formatDate(emp.joinDate, { locale }), years: serviceYears(emp.joinDate) })}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="chip bg-surface text-ink-500">{t('employeeModal.annualDaysYear', { count: balance.annualEntitlement })}</span>
-          <span className="chip bg-surface text-ink-500">{t('employeeModal.totalDaysYear', { count: balance.yearlyTotal })}</span>
-        </div>
-      </div>
+      <EmployeeSummary key={emp.id} employee={emp} balance={balance} />
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label={t('employeeModal.totalEntitlement')} value={`${balance.yearlyTotal} ${t('d')}`} />

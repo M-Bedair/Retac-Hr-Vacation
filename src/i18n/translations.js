@@ -111,6 +111,9 @@ export const dictionaries = {
       peakValue: '{month} ({days} d)',
     },
     employeeModal: {
+      flip: 'Show leave balance',
+      annual: 'Annual',
+      rest: 'Weekly rest',
       joined: 'Joined {date} · {years} years of service',
       annualDaysYear: '{count} annual days / year',
       totalDaysYear: '{count} total days / year',
@@ -411,6 +414,9 @@ export const dictionaries = {
       peakValue: '{month} ({days} ي)',
     },
     employeeModal: {
+      flip: 'عرض رصيد الإجازات',
+      annual: 'سنوي',
+      rest: 'راحة أسبوعية',
       joined: 'تاريخ الالتحاق {date} · {years} سنوات خدمة',
       annualDaysYear: '{count} أيام سنوية / السنة',
       totalDaysYear: '{count} أيام إجمالية / السنة',

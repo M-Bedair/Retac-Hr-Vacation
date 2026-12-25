@@ -25,3 +25,12 @@
   .hr-logout, .hr-logout span { transition: width .3s, opacity .3s, padding .3s, border-radius .3s, background-color .3s; }
   .hr-logout:active { transform: translate(2px, 2px); }
 }
+
+.account-exit { width: 125px; }
+.account-exit:dir(rtl) { width: 158px; }
+@media (max-width: 920px) {
+  .account-exit, .account-exit:dir(rtl) { width: 46px; }
+  .account-exit .hr-logout { height: 40px; width: 40px; }
+  .account-exit .hr-logout:is(:hover,:focus-visible) span:first-child { width: 100%; padding: 0; }
+  .account-exit .hr-logout span:last-child { display: none; }
+}
