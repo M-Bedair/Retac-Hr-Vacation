@@ -1,9 +1,10 @@
 import './Login.css'
+import SignInLoader from '../components/SignInLoader'
 import PixelTrail from '../components/PixelTrail'
 import ThemeToggler from '../components/ThemeToggler'
 import MagneticAction from '../components/MagneticAction'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { useApp } from '../state/AppContext'
@@ -22,13 +23,15 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [visible, setVisible] = useState(false)
+  const pending = useRef(false)
   const [busy, setBusy] = useState(false)
 
   if (user) return <Navigate to={destination} replace />
 
   const submit = async (event) => {
     event.preventDefault()
-    if (busy) return
+    if (pending.current) return
+    pending.current = true
     setError('')
     setBusy(true)
 
@@ -37,6 +40,7 @@ export default function Login() {
     } catch {
       setError(t('login.error'))
     } finally {
+      pending.current = false
       setBusy(false)
     }
   }
@@ -96,10 +100,10 @@ export default function Login() {
             <p className="mt-[5px] text-[13.5px] leading-[17px] text-ink-500">{t('login.subtitle')}</p>
           </div>
 
-          <form onSubmit={submit} className="mt-[22px]">
+          <form aria-busy={busy} onSubmit={submit} className="mt-[22px]">
             <div className="sign-in-field">
               <input
-                id="email" name="email" type="email" autoComplete="username" dir="ltr"
+                id="email" disabled={busy} name="email" type="email" autoComplete="username" dir="ltr"
                 value={email} onChange={event => setEmail(event.target.value)}
                 placeholder=" " required
               />
@@ -107,7 +111,7 @@ export default function Login() {
             </div>
             <div className="sign-in-field">
               <input
-                id="password" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password"
+                id="password" disabled={busy} name="password" type={visible ? 'text' : 'password'} autoComplete="current-password"
                 value={password} onChange={event => setPassword(event.target.value)}
                 placeholder=" " required
               />
@@ -115,7 +119,7 @@ export default function Login() {
             </div>
 
             <label className="relative mt-3.5 flex w-fit cursor-pointer items-center gap-2 text-[13px] leading-[18px] text-ink-700">
-              <input type="checkbox" className="peer sr-only" checked={visible} onChange={event => setVisible(event.target.checked)} />
+              <input disabled={busy} type="checkbox" className="peer sr-only" checked={visible} onChange={event => setVisible(event.target.checked)} />
               <span className="grid h-[18px] w-[18px] place-items-center rounded-md border border-ink-400 text-transparent peer-checked:border-transparent peer-checked:bg-accent peer-checked:text-surface peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2">
                 <Check size={13} strokeWidth={3} aria-hidden="true" />
               </span>
@@ -142,13 +146,14 @@ export default function Login() {
           </form>
 
           <div className="sign-in-divider">{t('login.preferences')}</div>
-          <div className="sign-in-options">
+          <div className="sign-in-options" inert={busy ? '' : undefined}>
             <LanguageToggle />
             <ThemeToggler showLabel />
           </div>
           <p className="mt-[18px] text-center text-[13px] leading-[18px] text-ink-500">
             <bdi>RETAC HR</bdi> · {t('footer.name')}
           </p>
+          {busy && <SignInLoader label={t('login.submitting')} />}
         </div>
       </section>
 
