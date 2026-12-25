@@ -57,7 +57,7 @@ export default function EmployeeModal({ employee, open, onClose, leaves, setting
 
   if (!emp || !balance) return null
 
-  const usedRatio = Math.min(100, Math.round((balance.annualDebited / balance.annualEntitlement) * 100))
+  const usedRatio = balance.usedPercent
   const over = balance.remaining < 0
   const currentMonth = monthLabel(monthCursor.getFullYear(), monthCursor.getMonth(), locale)
 
@@ -80,18 +80,20 @@ export default function EmployeeModal({ employee, open, onClose, leaves, setting
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label={t('employeeModal.annualEntitlement')} value={`${balance.annualEntitlement} ${t('d')}`} />
-        <Tile label={t('employeeModal.usedThisYear')} value={`${balance.usedTotal} ${t('d')}`} />
+        <Tile label={t('employeeModal.totalEntitlement')} value={`${balance.yearlyTotal} ${t('d')}`} />
+        <Tile label={t('employeeModal.usedThisYear')} value={`${balance.deducted} ${t('d')}`} />
         <Tile label={t('employeeModal.remaining')} value={`${balance.remaining} ${t('d')}`} tone={over ? 'bad' : 'good'} />
         <Tile label={t('employeeModal.daysUsedThisMonth')} value={`${monthDays} ${t('d')}`} />
       </div>
 
       <div className="mt-4">
-        <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-ink-400">
+        <div className="mb-1.5 flex flex-wrap gap-1 items-center justify-between text-[11px] font-semibold text-ink-400">
           <span>{t('employeeModal.yearlyUsed')}</span>
-          <span className={over ? 'text-danger' : 'text-ink-500'}>{t('employeeModal.ofDays', { used: balance.annualDebited, total: balance.annualEntitlement })}</span>
+          <span className={over ? 'text-danger' : 'text-ink-500'}>{t('employeeModal.ofDays', { used: balance.deducted, total: balance.yearlyTotal })}</span>
         </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-canvas">
+        <div role="progressbar" aria-label={t('employeeModal.yearlyUsed')} aria-valuenow={usedRatio}
+          aria-valuetext={t('employeeModal.ofDays', { used: balance.deducted, total: balance.yearlyTotal })}
+          className="h-2.5 w-full overflow-hidden rounded-full bg-canvas">
           <div className="h-full rounded-full" style={{ width: `${usedRatio}%`, background: over ? chart.danger : chart.accent }} />
         </div>
         {over ? <p className="mt-1.5 text-[11px] font-semibold text-danger">{t('employeeModal.overBy', { count: Math.abs(balance.remaining) })}</p> : null}

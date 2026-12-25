@@ -1,3 +1,4 @@
+import { summarizeBalances } from '../lib/leaveRules'
 import { useMemo } from 'react'
 import { ArrowDownRight, ArrowUpRight, CalendarClock, UserCheck, Users, Wallet } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
@@ -15,18 +16,7 @@ export default function Dashboard() {
   const { theme } = useTheme()
   const today = todayISO()
 
-  const totals = rows.reduce(
-    (acc, { balance }) => ({
-      used: acc.used + balance.usedTotal,
-      remaining: acc.remaining + balance.remaining,
-      entitlement: acc.entitlement + balance.annualEntitlement,
-      annualUsed: acc.annualUsed + balance.annualUsed,
-      casualUsed: acc.casualUsed + balance.casualUsed,
-      officialUsed: acc.officialUsed + balance.officialUsed,
-      negative: acc.negative + (balance.remaining < 0 ? 1 : 0),
-    }),
-    { used: 0, remaining: 0, entitlement: 0, annualUsed: 0, casualUsed: 0, officialUsed: 0, negative: 0 },
-  )
+  const totals = summarizeBalances(rows)
 
   const onLeaveToday = employees.filter((employee) =>
     grouped.get(employee.id)?.some((leave) => leave.employeeId === employee.id && leave.type !== 'official' && leave.from <= today && leave.to >= today),

@@ -78,6 +78,7 @@ export function AppProvider({ children }) {
       signIn,
       signOut,
       addEmployee: repository.addEmployee.bind(repository),
+      updateEmployee: repository.updateEmployee.bind(repository),
       deleteEmployee: repository.deleteEmployee.bind(repository),
       addLeave: repository.addLeave.bind(repository),
       deleteLeave: repository.deleteLeave.bind(repository),

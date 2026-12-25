@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { daysInclusive, daysInWindow, daysInYear, isoOf, monthGrid, parseDate } from '../src/lib/date.js'
-import { annualEntitlement, computeBalance, debitsAnnual } from '../src/lib/leaveRules.js'
+import { annualEntitlement, computeBalance, debitsAnnual, summarizeBalances, validEntitlement } from '../src/lib/leaveRules.js'
 
 const employee = { id: 'a', joinDate: '2015-09-02' }
 const leave = { employeeId: 'a', type: 'annual', from: '2023-12-30', to: '2024-01-03' }
@@ -46,3 +46,54 @@ for (const casualOwnBucket of [false, true]) {
     assert.equal(debitsAnnual('official', settings), false)
   })
 }
+
+const twenty = { ...leave, from: '2024-01-01', to: '2024-01-20' }
+test('combined yearly balance includes rest while annual-only stays separate', () => {
+  const b = computeBalance(employee, [twenty], {}, 2024)
+  assert.equal(b.yearlyTotal, 73)
+  assert.equal(b.annualRemaining, 1)
+  assert.equal(b.remaining, 53)
+  assert.equal(b.usedPercent, 27)
+  assert.equal(b.deducted, 20)
+})
+test('custom and automatic fields are independent, including zero', () => {
+  const settings = { weeklyRestDays: 48 }
+  const annual = { ...employee, annualLeaveEntitlement: 0 }
+  const rest = { ...employee, weeklyRestEntitlement: 0 }
+  assert.equal(computeBalance(annual, [], settings, 2024).yearlyTotal, 48)
+  assert.equal(computeBalance(rest, [], settings, 2024).yearlyTotal, 21)
+  const zero = { ...annual, ...rest }
+  assert.equal(computeBalance(zero, [], settings, 2024).usedPercent, 0)
+  const over = computeBalance(zero, [twenty], settings, 2024)
+  assert.equal(over.remaining, -20)
+  assert.equal(over.usedPercent, 100)
+  for (const v of [-1, 367, null, '', '2', 1.5]) assert.equal(validEntitlement(v), false)
+  assert.ok(validEntitlement(366))
+})
+test('separate casual leave and official days never reduce combined balance', () => {
+  const records = [twenty, { ...leave, type: 'casual' }, { ...leave, type: 'official' }]
+  const separate = computeBalance(employee, records, { casualOwnBucket: true }, 2024)
+  assert.equal(separate.remaining, 53)
+  assert.equal(separate.casualRemaining, 4)
+  assert.equal(separate.deducted, 20)
+  assert.equal(computeBalance(employee, records, {}, 2024).remaining, 50)
+})
+test('dashboard totals count combined deficits and preserve recorded leave types', () => {
+  const balances = [
+    computeBalance(employee, [twenty], {}, 2024),
+    computeBalance({ ...employee, id: 'b', joinDate: '2000-01-01' }, [], {}, 2024),
+    computeBalance({ ...employee, annualLeaveEntitlement: 2, weeklyRestEntitlement: 1 }, [twenty], {}, 2024),
+  ]
+  const totals = summarizeBalances(balances.map(balance => ({ balance })))
+  assert.equal(totals.entitlement, 73 + 82 + 3)
+  assert.equal(totals.used, 40)
+  assert.equal(totals.remaining, 53 + 82 - 17)
+  assert.equal(totals.negative, 1)
+})
+test('cross-year leave splits by calendar year with automatic or custom totals', () => {
+  const crossing = { ...leave, from: '2024-12-30', to: '2025-01-03' }
+  assert.equal(computeBalance(employee, [crossing], {}, 2024).remaining, 71)
+  assert.equal(computeBalance(employee, [crossing], {}, 2025).remaining, 79)
+  const custom = { ...employee, annualLeaveEntitlement: 25, weeklyRestEntitlement: 40 }
+  assert.equal(computeBalance(custom, [crossing], {}, 2025).remaining, 62)
+})

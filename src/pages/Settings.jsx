@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Building2, Check, Plus, RotateCcw, Save, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
+import { Building2, Pencil, Check, Plus, RotateCcw, Save, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
 import Avatar from '../components/Avatar'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
-import { ANNUAL_BASE_DAYS, ANNUAL_SENIOR_DAYS, DEFAULT_SETTINGS, SENIOR_YEARS, WEEKLY_REST_DAYS } from '../lib/leaveRules'
+import { ANNUAL_BASE_DAYS, ANNUAL_SENIOR_DAYS, DEFAULT_SETTINGS, SENIOR_YEARS, weeklyRestAllowance, annualEntitlement, validEntitlement, MAX_ENTITLEMENT } from '../lib/leaveRules'
 import { formatDate, serviceYears, todayISO } from '../lib/date'
 
 const PERMISSIONS = [
@@ -40,6 +40,7 @@ export default function Settings() {
     roles,
     settings,
     addEmployee,
+    updateEmployee,
     deleteEmployee,
     addDepartment,
     deleteDepartment,
@@ -50,14 +51,28 @@ export default function Settings() {
     mode,
   } = useApp()
   const { t, locale } = useI18n()
+  const weeklyRest = weeklyRestAllowance(settings)
   const [tab, setTab] = useState('employees')
 
-  const [employeeForm, setEmployeeForm] = useState({
-    name: '',
-    departmentId: departments[0]?.id || '',
-    jobTitle: '',
-    joinDate: todayISO(),
+  const emptyForm = () => ({
+    name: '', departmentId: departments[0]?.id || '', jobTitle: '', joinDate: todayISO(),
   })
+  const [employeeForm, setEmployeeForm] = useState(emptyForm)
+  const editing = Boolean(employeeForm.id)
+  const defaults = {
+    annualLeaveEntitlement: annualEntitlement({ joinDate: employeeForm.joinDate }),
+    weeklyRestEntitlement: weeklyRest,
+  }
+  const allowanceKeys = Object.keys(defaults)
+  const valueFor = (key) => employeeForm[key] ?? defaults[key]
+  const validDays = allowanceKeys.every((key) => valueFor(key) !== '' && validEntitlement(Number(valueFor(key))))
+  const total = allowanceKeys.reduce((sum, key) => sum + Number(valueFor(key)), 0)
+  const startForm = (employee = emptyForm()) => {
+    setEmployeeError('')
+    setEmployeeFlash('')
+    setEmployeeForm(employee)
+    document.getElementById('employee-name')?.focus()
+  }
   const [employeeError, setEmployeeError] = useState('')
   const [employeeFlash, setEmployeeFlash] = useState('')
 
@@ -67,10 +82,10 @@ export default function Settings() {
   const [rulesFlash, setRulesFlash] = useState('')
 
   useEffect(() => {
-    if (!employeeForm.departmentId && departments[0]) {
+    if (!editing && !employeeForm.departmentId && departments[0]) {
       setEmployeeForm((prev) => ({ ...prev, departmentId: departments[0].id }))
     }
-  }, [departments, employeeForm.departmentId])
+  }, [departments, employeeForm.departmentId, editing])
 
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState('')
@@ -97,22 +112,28 @@ export default function Settings() {
     setEmployeeError('')
     setEmployeeFlash('')
     if (!employeeForm.name.trim()) return setEmployeeError(t('settings.enterName'))
+    if (!validDays) return setEmployeeError(t('settings.invalidDays'))
     const department = departments.find((item) => item.id === employeeForm.departmentId)
-    try {
-      const created = await addEmployee({
-        code: nextCode(employees),
-        name: employeeForm.name.trim(),
-        departmentId: employeeForm.departmentId,
-        department: department?.name || t('settings.unassigned'),
-        jobTitle: employeeForm.jobTitle.trim() || t('settings.teamMember'),
-        joinDate: employeeForm.joinDate,
-        status: 'active',
-      })
-      setEmployeeFlash(t('settings.added', { name: created.name, code: created.code }))
-      setEmployeeForm({ name: '', email: '', departmentId: departments[0]?.id || '', jobTitle: '', joinDate: todayISO() })
-    } catch {
-      setEmployeeError(t('settings.addError'))
+    const fields = {
+      name: employeeForm.name.trim(),
+      departmentId: employeeForm.departmentId || '',
+      department: department?.name || employeeForm.department || t('settings.unassigned'),
+      jobTitle: employeeForm.jobTitle.trim() || t('settings.teamMember'),
+      joinDate: employeeForm.joinDate,
     }
+    // Unchanged defaults stay automatic as service years and company settings change.
+    for (const key of allowanceKeys) {
+      if (employeeForm[key] != null) fields[key] = Number(employeeForm[key])
+      else if (employeeForm[key] === null && editing) fields[key] = null
+    }
+    if (editing) {
+      await updateEmployee(employeeForm.id, fields)
+      setEmployeeFlash(t('settings.updated'))
+    } else {
+      const created = await addEmployee({ ...fields, code: nextCode(employees), status: 'active' })
+      setEmployeeFlash(t('settings.added', { name: created.name, code: created.code }))
+    }
+    setEmployeeForm(emptyForm())
   }
 
   const submitDepartment = async () => {
@@ -157,16 +178,19 @@ export default function Settings() {
       {tab === 'employees' ? (
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
           <Card className="xl:col-span-2">
-            <CardHeader title={t('settings.addEmployee')} subtitle={t('settings.addEmployeeSub')} />
+            <CardHeader title={t(editing ? 'settings.editEmployee' : 'settings.addEmployee')} subtitle={editing ? employeeForm.code : t('settings.addEmployeeSub')} />
             <form onSubmit={(event) => { event.preventDefault(); run(submitEmployee) }} className="space-y-3">
               <div>
                 <label className="label">{t('settings.fullName')}</label>
-                <input aria-label={t('settings.fullName')} value={employeeForm.name} onChange={(event) => setEmployeeForm({ ...employeeForm, name: event.target.value })} className="input" placeholder={t('settings.namePlaceholder')} />
+                <input id="employee-name" aria-label={t('settings.fullName')} value={employeeForm.name} onChange={(event) => setEmployeeForm({ ...employeeForm, name: event.target.value })} className="input" placeholder={t('settings.namePlaceholder')} />
               </div>
 
               <div>
                 <label className="label">{t('settings.department')}</label>
                 <select aria-label={t('settings.department')} value={employeeForm.departmentId} onChange={(event) => setEmployeeForm({ ...employeeForm, departmentId: event.target.value })} className="input">
+                  {editing && !departments.some((item) => item.id === employeeForm.departmentId) && (
+                    <option value={employeeForm.departmentId || ''}>{employeeForm.department || t('settings.unassigned')}</option>
+                  )}
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}
@@ -182,10 +206,31 @@ export default function Settings() {
                 <label className="label">{t('settings.joinDate')}</label>
                 <input aria-label={t('settings.joinDate')} type="date" required min="1000-01-01" max="9999-12-31" value={employeeForm.joinDate} onChange={(event) => setEmployeeForm({ ...employeeForm, joinDate: event.target.value })} className="input" />
               </div>
-              <button type="submit" disabled={saving} className="btn-primary w-full">
-                <UserPlus size={16} />
-                {t('settings.addEmployee')}
+              <div className="grid grid-cols-2 gap-3">
+                {allowanceKeys.map((key) => (
+                  <div key={key}>
+                    <label className="label" htmlFor={key}>{t(`settings.${key}`)}</label>
+                    <input id={key} type="number" inputMode="numeric" required min={0} max={MAX_ENTITLEMENT}
+                      step={1} className="input" value={valueFor(key)}
+                      onChange={(event) => setEmployeeForm({ ...employeeForm, [key]: event.target.value })} />
+                    <button type="button" disabled={employeeForm[key] == null}
+                      className="mt-1 text-xs font-semibold text-accent disabled:text-ink-400"
+                      onClick={() => setEmployeeForm({ ...employeeForm, [key]: null })}>
+                      {t('settings.autoDays', { count: defaults[key] })}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-xl bg-canvas px-3 py-2 text-sm font-bold text-ink-900" aria-live="polite">
+                {validDays ? t('settings.employeeTotal', { count: total }) : t('settings.invalidDays')}
+              </div>
+              <button type="submit" disabled={saving || !validDays} className="btn-primary w-full">
+                {editing ? <Save size={16} /> : <UserPlus size={16} />}
+                {t(editing ? 'settings.saveEmployee' : 'settings.addEmployee')}
               </button>
+              {editing && <button type="button" disabled={saving} className="btn-ghost w-full" onClick={() => startForm()}>
+                {t('settings.cancel')}
+              </button>}
               {employeeError ? <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-xs font-semibold text-danger">{employeeError}</p> : null}
               {employeeFlash ? <p className="rounded-xl bg-success-soft px-3.5 py-2.5 text-xs font-semibold text-success">{employeeFlash}</p> : null}
             </form>
@@ -206,6 +251,11 @@ export default function Settings() {
                       {employee.code} · {employee.department} · {t('settings.yrsJoined', { years: serviceYears(employee.joinDate), date: formatDate(employee.joinDate, { locale }) })}
                     </p>
                   </div>
+                  <button type="button" disabled={saving} onClick={() => startForm(employee)}
+                    className="rounded-lg p-2 text-accent hover:bg-canvas"
+                    aria-label={t('settings.editEmployee') + ' ' + employee.name}>
+                    <Pencil size={16} />
+                  </button>
                   <button
                     type="button"
                     onClick={() => remove(() => deleteEmployee(employee.id), leaves.some((l) => l.employeeId === employee.id))}
@@ -371,8 +421,8 @@ export default function Settings() {
               {[
                 [t('settings.ruleAnnualFirst'), t('settings.daysYear', { count: ANNUAL_BASE_DAYS })],
                 [t('settings.ruleAnnualSenior'), t('settings.daysYear', { count: ANNUAL_SENIOR_DAYS })],
-                [t('settings.ruleWeekly'), t('settings.weeklyRestValue', { count: WEEKLY_REST_DAYS })],
-                [t('settings.ruleTotal'), t('settings.totalValue', { base: ANNUAL_BASE_DAYS + WEEKLY_REST_DAYS, senior: ANNUAL_SENIOR_DAYS + WEEKLY_REST_DAYS, years: SENIOR_YEARS })],
+                [t('settings.ruleWeekly'), t('settings.weeklyRestValue', { count: weeklyRest })],
+                [t('settings.ruleTotal'), t('settings.totalValue', { base: ANNUAL_BASE_DAYS + weeklyRest, senior: ANNUAL_SENIOR_DAYS + weeklyRest, years: SENIOR_YEARS })],
                 [t('settings.ruleOfficial'), t('settings.officialNever')],
               ].map(([label, value]) => (
                 <div key={label} className="flex items-center justify-between gap-3 rounded-xl bg-canvas px-4 py-3">

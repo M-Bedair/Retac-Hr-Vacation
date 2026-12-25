@@ -70,8 +70,14 @@ export const localRepository = {
   async updateEmployee(id, patch) {
     commit({
       ...state,
-      employees: state.employees.map((e) => (e.id === id ? { ...e, ...patch } : e)),
-      leaves: state.leaves.map((l) => (l.employeeId === id ? { ...l, ...patch, id: l.id } : l)),
+      employees: state.employees.map((e) => {
+        if (e.id !== id) return e
+        const updated = { ...e, ...patch }
+        for (const key of ['annualLeaveEntitlement', 'weeklyRestEntitlement']) {
+          if (patch[key] === null) delete updated[key]
+        }
+        return updated
+      }),
     })
   },
 

@@ -43,7 +43,9 @@ npm run preview   # serve the production build locally
 - Weekly rest: **52 days a year** (one day a week, Friday).
 - **Total per year: 73 days**, or **82 days** after ten years of service.
 - Official holidays: recorded and shown, **never deducted** from any balance.
-- Casual leave: deducted from the annual balance by default (see the open questions below).
+- Casual leave: deducted from the combined yearly balance by default (see the open questions below).
+- Optional employee overrides `annualLeaveEntitlement` and `weeklyRestEntitlement` accept integers 0–366 each. An automatic field follows service years or company settings. Overrides apply to all displayed years until reset to automatic.
+- Remaining balance = annual entitlement + weekly rest − annual leave taken − casual leave taken (only when shared). For example, 21 + 52 − 20 = 53 days.
 - A leave's length counts calendar days, inclusive of both dates.
 
 ## 4. Connect your own Firebase project
@@ -116,7 +118,7 @@ changes nothing in the pages.
 
 Decided for version 1:
 
-- **Casual leave** is deducted from the annual balance, which is the literal reading of "adding a leave deducts from the yearly total".
+- **Casual leave** is deducted from the combined yearly balance, which is the literal reading of "adding a leave deducts from the yearly total".
   Settings -> Leave rules has a switch to give casual its own allowance (default 7 days) if that is what you meant.
 - **Official holidays** are entered as a leave record with the type "Official holiday" and are never deducted.
 - **Login** is email + password for one admin user. Roles exist in Settings but are not enforced on the pages yet.

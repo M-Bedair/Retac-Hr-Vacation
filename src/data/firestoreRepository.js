@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   onSnapshot,
   setDoc,
@@ -79,7 +80,11 @@ export const firestoreRepository = {
   },
 
   async updateEmployee(id, patch) {
-    await updateDoc(doc(db, 'employees', id), patch)
+    const updates = { ...patch }
+    for (const key of ['annualLeaveEntitlement', 'weeklyRestEntitlement']) {
+      if (patch[key] === null) updates[key] = deleteField()
+    }
+    await updateDoc(doc(db, 'employees', id), updates)
   },
 
   async deleteEmployee(id) {

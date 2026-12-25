@@ -49,12 +49,25 @@ export function isSenior(employee, refISO) {
   return serviceYears(employee?.joinDate, refISO) >= SENIOR_YEARS
 }
 
+export const MAX_ENTITLEMENT = 366
+
+export function validEntitlement(value) {
+  return Number.isInteger(value) && value >= 0 && value <= MAX_ENTITLEMENT
+}
+
 export function annualEntitlement(employee, refISO) {
+  if (validEntitlement(employee?.annualLeaveEntitlement)) return employee.annualLeaveEntitlement
   return isSenior(employee, refISO) ? ANNUAL_SENIOR_DAYS : ANNUAL_BASE_DAYS
 }
 
-export function yearlyTotal(employee, refISO) {
-  return annualEntitlement(employee, refISO) + WEEKLY_REST_DAYS
+export function weeklyRestAllowance(settings = DEFAULT_SETTINGS, employee) {
+  if (validEntitlement(employee?.weeklyRestEntitlement)) return employee.weeklyRestEntitlement
+  const rest = Number(settings.weeklyRestDays ?? WEEKLY_REST_DAYS)
+  return validEntitlement(rest) ? rest : WEEKLY_REST_DAYS
+}
+
+export function yearlyTotal(employee, refISO, settings) {
+  return annualEntitlement(employee, refISO) + weeklyRestAllowance(settings, employee)
 }
 
 export function debitsAnnual(type, settings = DEFAULT_SETTINGS) {
@@ -66,7 +79,7 @@ export function computeBalance(employee, leaves, settings = DEFAULT_SETTINGS, ye
   // Current year uses completed service today. Other years use the closing date.
   const ref = Number(year) === new Date().getFullYear() ? todayISO() : year + '-12-31'
   const annual = annualEntitlement(employee, ref)
-  const weeklyRest = settings.weeklyRestDays ?? WEEKLY_REST_DAYS
+  const total = yearlyTotal(employee, ref, settings)
   const casualAllowance = settings.casualAllowance ?? 7
   const mine = leaves.filter((l) => l.employeeId === employee.id)
 
@@ -82,23 +95,39 @@ export function computeBalance(employee, leaves, settings = DEFAULT_SETTINGS, ye
   }
 
   const casualCountsOnAnnual = debitsAnnual('casual', settings)
-  const annualRemaining = annual - annualUsed - (casualCountsOnAnnual ? casualUsed : 0)
+  const deducted = annualUsed + (casualCountsOnAnnual ? casualUsed : 0)
   const casualRemaining = casualAllowance - casualUsed
 
   return {
     year,
     annualEntitlement: annual,
-    weeklyRest,
-    yearlyTotal: annual + weeklyRest,
+    weeklyRest: total - annual,
+    yearlyTotal: total,
     casualAllowance,
     casualOwnBucket: !!settings.casualOwnBucket,
     annualUsed,
     casualUsed,
     officialUsed,
-    annualDebited: annual - annualRemaining,
-    annualRemaining,
+    deducted,
+    usedPercent: total ? Math.min(100, Math.round(100 * deducted / total)) : deducted ? 100 : 0,
+    annualRemaining: annual - deducted,
     casualRemaining,
-    remaining: annualRemaining,
+    remaining: total - deducted,
     usedTotal: annualUsed + casualUsed,
   }
+}
+
+export function summarizeBalances(rows) {
+  return rows.reduce(
+    (acc, { balance }) => ({
+      used: acc.used + balance.deducted,
+      remaining: acc.remaining + balance.remaining,
+      entitlement: acc.entitlement + balance.yearlyTotal,
+      annualUsed: acc.annualUsed + balance.annualUsed,
+      casualUsed: acc.casualUsed + balance.casualUsed,
+      officialUsed: acc.officialUsed + balance.officialUsed,
+      negative: acc.negative + (balance.remaining < 0 ? 1 : 0),
+    }),
+    { used: 0, remaining: 0, entitlement: 0, annualUsed: 0, casualUsed: 0, officialUsed: 0, negative: 0 },
+  )
 }

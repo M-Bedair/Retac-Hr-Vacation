@@ -23,7 +23,9 @@ service cloud.firestore {
     }
     function validEmployee(d) {
       return d.keys().hasAll(['code','name','departmentId','department','jobTitle','joinDate','status'])
-        && d.keys().hasOnly(['code','name','departmentId','department','jobTitle','joinDate','status','email'])
+        && d.keys().hasOnly(['code','name','departmentId','department','jobTitle','joinDate','status','email','annualLeaveEntitlement','weeklyRestEntitlement'])
+        && (!('annualLeaveEntitlement' in d) || (d.annualLeaveEntitlement is int && d.annualLeaveEntitlement >= 0 && d.annualLeaveEntitlement <= 366))
+        && (!('weeklyRestEntitlement' in d) || (d.weeklyRestEntitlement is int && d.weeklyRestEntitlement >= 0 && d.weeklyRestEntitlement <= 366))
         && isNonempty(d.code,64) && isNonempty(d.name,200)
         && isText(d.departmentId,128) && isNonempty(d.department,200) && isNonempty(d.jobTitle,200)
         && calendarDate(d.joinDate) && d.status in ['active','inactive'] && optionalText(d,'email',254);

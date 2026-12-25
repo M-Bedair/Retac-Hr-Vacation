@@ -112,7 +112,7 @@ export default function Reports() {
           </div>
         </div>
         {balance ? (
-          <div className="flex shrink-0 items-center gap-4 rounded-xl bg-surface px-4 py-3">
+          <div className="flex flex-wrap items-center gap-4 rounded-xl bg-surface px-4 py-3">
             <div>
               <p className="text-[10px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">{t('reports.balanceNow')}</p>
               <p className={`text-[17px] font-extrabold ${balance.remaining < 0 ? 'text-danger' : 'text-ink-900'}`}>
@@ -123,7 +123,7 @@ export default function Reports() {
             <div>
               <p className="text-[10px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">{t('reports.entitlement')}</p>
               <p className="text-[17px] font-extrabold text-ink-900">
-                {balance.annualEntitlement} {t('d')}
+                {balance.yearlyTotal} {t('d')}
               </p>
             </div>
           </div>

@@ -179,7 +179,7 @@ export default function Leaves() {
         }
       }
       const used = running.get(leave.employeeId + ':' + year) || 0
-      const entitlement = computeBalance(employee || {}, [], settings, year).annualEntitlement
+      const entitlement = computeBalance(employee || {}, [], settings, year).yearlyTotal
       return { ...leave, days, year, balanceAfter: entitlement - used, employeeName: employee?.name || leave.employeeName, employeeCode: employee?.code || leave.employeeCode }
     })
     return annotated.sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0))

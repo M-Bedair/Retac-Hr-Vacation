@@ -110,7 +110,7 @@ export default function Employees() {
                       {balance.annualEntitlement} {t('d')}
                     </td>
                     <td className="px-5 py-3 text-[13px] font-semibold text-ink-700">
-                      {balance.usedTotal} {t('d')}
+                      {balance.deducted} {t('d')}
                     </td>
                     <td className="px-5 py-3">
                       <span className={`chip ${negative ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success'}`}>
