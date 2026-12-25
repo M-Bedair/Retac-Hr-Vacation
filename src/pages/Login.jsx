@@ -5,7 +5,7 @@ import MagneticAction from '../components/MagneticAction'
 
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { ArrowRight, Lock, Mail } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
 import LanguageToggle from '../components/LanguageToggle'
@@ -21,6 +21,7 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
 
   if (user) return <Navigate to={destination} replace />
@@ -82,22 +83,21 @@ export default function Login() {
       </section>
 
       {/* Right Side - Login Form */}
-      <section className="flex min-h-[480px] items-center justify-center bg-white px-5 py-6 lg:py-12 lg:min-h-screen lg:bg-[#F4F5F7] dark:bg-canvas lg:dark:bg-canvas lg:px-10">
+      <section className="sign-in-panel flex items-center justify-center px-4 py-8 lg:min-h-screen lg:px-10">
 
         <div data-trail-exclude className="sign-in-card relative z-10">
           <div className="text-center">
             <div aria-hidden="true" className="sign-in-mark mx-auto grid place-items-center text-white">
-              <Lock size={21} />
+              R
             </div>
-            <h2 className="login-shimmer mx-auto mt-3.5 w-fit text-[22px] font-extrabold tracking-tight">
+            <h2 className="login-shimmer mx-auto mt-3.5 w-fit text-[21px] font-extrabold leading-[29px] tracking-[-.02em]">
               {t('login.title')}
             </h2>
-            <p className="mt-1 text-sm text-ink-700">{t('login.subtitle')}</p>
+            <p className="mt-[5px] text-[13.5px] leading-[17px] text-ink-500">{t('login.subtitle')}</p>
           </div>
 
-          <form onSubmit={submit} className="mt-[22px] space-y-[13px]">
+          <form onSubmit={submit} className="mt-[22px]">
             <div className="sign-in-field">
-              <Mail size={18} aria-hidden="true" />
               <input
                 id="email" name="email" type="email" autoComplete="username" dir="ltr"
                 value={email} onChange={event => setEmail(event.target.value)}
@@ -106,18 +106,25 @@ export default function Login() {
               <label htmlFor="email">{t('login.email')}</label>
             </div>
             <div className="sign-in-field">
-              <Lock size={18} aria-hidden="true" />
               <input
-                id="password" name="password" type="password" autoComplete="current-password"
+                id="password" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password"
                 value={password} onChange={event => setPassword(event.target.value)}
                 placeholder=" " required
               />
               <label htmlFor="password">{t('login.password')}</label>
             </div>
 
+            <label className="relative mt-3.5 flex w-fit cursor-pointer items-center gap-2 text-[13px] leading-[18px] text-ink-700">
+              <input type="checkbox" className="peer sr-only" checked={visible} onChange={event => setVisible(event.target.checked)} />
+              <span className="grid h-[18px] w-[18px] place-items-center rounded-md border border-ink-400 text-transparent peer-checked:border-transparent peer-checked:bg-accent peer-checked:text-surface peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2">
+                <Check size={13} strokeWidth={3} aria-hidden="true" />
+              </span>
+              {t('login.showPassword')}
+            </label>
+
             {/* Error */}
             {error && (
-              <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600 dark:bg-danger-soft dark:text-danger">
+              <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600 dark:bg-danger-soft dark:text-danger">
                 {error}
               </p>
             )}
@@ -126,23 +133,22 @@ export default function Login() {
             <MagneticAction starBorder
               type="submit"
               disabled={busy}
-              className="sign-in-submit flex h-[50px] w-full items-center justify-center gap-3 rounded-xl text-[15px] font-bold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+              className="sign-in-submit mt-[18px] flex h-[50px] w-full items-center justify-center gap-3 rounded-xl text-[15px] font-bold text-white hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? t('login.submitting') : t('login.submit')}
 
-              <ArrowRight
-                size={18}
-                className="rtl:rotate-180"
-              />
             </MagneticAction>
 
           </form>
 
-          <div className="mt-5 flex items-center justify-center gap-2 border-t border-line pt-4">
+          <div className="sign-in-divider">{t('login.preferences')}</div>
+          <div className="sign-in-options">
             <LanguageToggle />
-            <ThemeToggler />
+            <ThemeToggler showLabel />
           </div>
-
+          <p className="mt-[18px] text-center text-[13px] leading-[18px] text-ink-500">
+            <bdi>RETAC HR</bdi> · {t('footer.name')}
+          </p>
         </div>
       </section>
 

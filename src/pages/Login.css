@@ -1,67 +1,120 @@
+.sign-in-panel {
+  --login-line: rgb(0 0 0 / .12);
+  --login-field: rgb(0 0 0 / .02);
+  --login-card: rgb(255 255 255 / .9);
+  --login-bg: #eef0f6;
+  --login-top: #c6cddd;
+  --login-blue: #3b5bff;
+  --login-cyan: #0bb6e0;
+  background: radial-gradient(120% 90% at 50% -10%, var(--login-top), var(--login-bg) 60%);
+}
+.dark .sign-in-panel {
+  --login-line: rgb(255 255 255 / .12);
+  --login-field: rgb(255 255 255 / .03);
+  --login-card: rgb(20 21 28 / .7);
+  --login-top: #15161f;
+  --login-bg: #0a0b10;
+  --login-blue: #6d8cff;
+  --login-cyan: #33d6ff;
+}
 .sign-in-card {
   width: min(380px, 100%);
-  padding: 30px clamp(18px, 5vw, 28px);
+  padding: 30px 28px;
   border-radius: 22px;
-  background: rgb(var(--surface) / .88);
-  border: 1px solid rgb(var(--ink-900) / .12);
-  box-shadow: 0 40px 90px -50px rgb(16 42 76 / .5);
+  background: var(--login-card);
+  border: 1px solid var(--login-line);
+  box-shadow: 0 40px 90px -50px rgb(0 0 0 / .9);
+  -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
-.dark .sign-in-card {
-  background: rgb(var(--surface) / .72);
-  box-shadow: 0 40px 90px -50px rgb(0 0 0 / .9);
-}
 .sign-in-mark, .sign-in-submit {
-  background: linear-gradient(140deg, #102a4c, #4f46e5);
-  box-shadow: 0 14px 30px -14px rgb(var(--accent) / .7);
+  background: linear-gradient(140deg, var(--login-blue), var(--login-cyan));
 }
 .sign-in-mark {
   width: 42px;
   height: 42px;
   border-radius: 12px;
+  font: 800 19px system-ui, sans-serif;
+}
+.sign-in-submit {
+  box-shadow: 0 14px 30px -14px var(--login-blue);
+  text-shadow: 0 1px 3px rgb(16 42 76 / .55);
 }
 .sign-in-field { position: relative; }
-.sign-in-field svg, .sign-in-field label {
-  position: absolute;
-  inset-inline-start: 15px;
-  top: 18px;
-  pointer-events: none;
-  color: rgb(var(--ink-700));
-}
+.sign-in-field + .sign-in-field { margin-top: 13px; }
 .sign-in-field input {
   width: 100%;
   height: 54px;
-  padding: 22px 14px 6px 44px;
+  padding: 21px 14px 7px;
   border-radius: 12px;
-  border: 1px solid rgb(var(--ink-900) / .2);
-  background: rgb(var(--ink-900) / .03);
+  border: 1px solid var(--login-line);
+  background: var(--login-field);
   color: rgb(var(--ink-900));
-  font-size: 16px;
-  line-height: 22px;
-}
-.sign-in-field:dir(rtl) input {
-  padding-inline: 14px;
-  padding-right: 44px;
-  text-align: right;
-}
-.sign-in-field label {
-  inset-inline-start: 44px;
   font-size: 15px;
-  line-height: 18px;
+  line-height: 20px;
+}
+.sign-in-field:dir(rtl) input { text-align: right; }
+.sign-in-field label {
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 17px;
+  color: rgb(var(--ink-500));
+  font-size: 15px;
+  line-height: 19px;
+  pointer-events: none;
 }
 .sign-in-field input:focus {
   outline: 2px solid transparent;
-  border-color: rgb(var(--accent));
-  box-shadow: 0 0 0 3px rgb(var(--accent) / .22);
+  border-color: var(--login-blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--login-blue) 22%, transparent);
 }
 .sign-in-field input:is(:focus, :not(:placeholder-shown), :autofill, :-webkit-autofill) + label {
-  top: 5px;
+  top: 8px;
   font-size: 11px;
+  line-height: 13px;
+  letter-spacing: .02em;
   color: rgb(var(--accent));
+}
+.sign-in-divider {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 18px 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: rgb(var(--ink-500));
+}
+.sign-in-divider::before, .sign-in-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--login-line);
+}
+.sign-in-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sign-in-options button {
+  width: 100%;
+  height: 46px;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  border-color: var(--login-line);
+  background: var(--login-field);
+  color: rgb(var(--ink-900));
+  font-size: 14px;
+  font-weight: 600;
+}
+.sign-in-options svg { width: 17px; height: 17px; }
+.sign-in-options button:hover { border-color: var(--login-blue); }
+@media (pointer: coarse) {
+  .sign-in-field input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sign-in-field input { transition: border-color .2s, box-shadow .2s; }
   .sign-in-field label {
-    transition: top .18s cubic-bezier(.22,.61,.36,1), font-size .18s ease, color .18s ease;
+    transition: top .18s cubic-bezier(.22,.61,.36,1), font-size .18s cubic-bezier(.22,.61,.36,1), color .18s ease;
   }
 }

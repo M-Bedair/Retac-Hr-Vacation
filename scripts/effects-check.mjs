@@ -40,7 +40,7 @@ try {
     else assert.ok(animations.includes(mode === 'rtl' ? 'reveal-theme-rtl' : 'reveal-theme'), JSON.stringify(animations))
     await page.reload()
     await select('dark', true)
-    assert.equal(await page.locator('input[type=email]').evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(236, 239, 247, 0.03)')
+    assert.equal(await page.locator('input[type=email]').evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(255, 255, 255, 0.03)')
     assert.equal(await page.locator('.sign-in-card').evaluate(e => getComputedStyle(e).backdropFilter), 'blur(16px)')
     await theme.click()
     await select('light', false)
