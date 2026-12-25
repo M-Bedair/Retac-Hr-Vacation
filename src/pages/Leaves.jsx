@@ -276,7 +276,7 @@ export default function Leaves() {
               )}
               {type === 'official' ? <span className="text-success">{t('leaves.officialNotDeducted')}</span> : null}
             </div>
-            <MagneticAction type="submit" disabled={busy} className="btn-primary">
+            <MagneticAction starBorder type="submit" disabled={busy} className="btn-primary">
               <CalendarPlus size={16} />
               {busy ? t('leaves.saving') : t('leaves.add')}
             </MagneticAction>

@@ -65,7 +65,7 @@ export default function Employees() {
                 </option>
               ))}
             </select>
-            <MagneticAction as={Link} to="/settings" className="btn-primary h-10">
+            <MagneticAction starBorder as={Link} to="/settings" className="btn-primary h-10">
               <UserPlus size={16} /> {t('settings.addEmployee')}
             </MagneticAction>
           </div>

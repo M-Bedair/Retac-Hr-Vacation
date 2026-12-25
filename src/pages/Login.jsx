@@ -154,7 +154,7 @@ export default function Login() {
             )}
 
             {/* Submit */}
-            <MagneticAction
+            <MagneticAction starBorder
               type="submit"
               disabled={busy}
               className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#102A4C] dark:bg-[#234B78] dark:hover:bg-[#305F92] text-sm font-bold text-white shadow-sm transition-all hover:bg-[#193B63] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"

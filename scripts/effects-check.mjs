@@ -55,6 +55,21 @@ try {
     await page.locator('input[type=password]').fill(crypto.randomUUID())
     await submit.scrollIntoViewIfNeeded()
     await page.waitForTimeout(180)
+    const edge = submit.locator('.star-border')
+    const positions = () => edge.evaluate(el => ['::before', '::after'].map(side => {
+      const style = getComputedStyle(el, side)
+      return { name: style.animationName, x: style.transform === 'none' ? 0 : new DOMMatrix(style.transform).m41 }
+    }))
+    assert.equal(await edge.evaluate(el => getComputedStyle(el).pointerEvents), 'none')
+    const before = await positions()
+    await page.waitForTimeout(220)
+    const after = await positions()
+    if (reduced) assert.ok(after.every(side => side.name === 'none'))
+    else {
+      assert.ok(after.every(side => side.name === 'star-border-sweep'))
+      assert.ok((after[0].x - before[0].x) * (after[1].x - before[1].x) < 0)
+    }
+    if (process.env.GLARE_SHOTS) await submit.screenshot({ path: '../qa/star-' + mode + '.png' })
     const start = await submit.boundingBox()
     const x = start.x + start.width / 2
     const y = start.y + start.height / 2
@@ -111,6 +126,10 @@ try {
         assert.ok((await action.boundingBox()).x > box.x + 1)
         await page.mouse.click(cx, cy)
       }
+      await page.locator('#annualLeaveEntitlement').fill('-1')
+      assert.ok(await submit.isDisabled())
+      assert.ok(await submit.locator('.star-border').isHidden())
+      await page.locator('#annualLeaveEntitlement').fill('21')
       await page.locator('#employee-name').fill('Motion Test')
       await clickMoving(submit)
       await page.getByText('Motion Test', { exact: true }).waitFor()

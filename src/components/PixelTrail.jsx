@@ -35,7 +35,7 @@ export default function PixelTrail() {
         const { x, y, color } = pixel
         // Clear only previously painted cells, including fractional DPR edges.
         ctx.clearRect(x - 0.5, y - 0.5, cell, cell)
-        if (!pointer || Math.abs(pointer.x - x) > cell || Math.abs(pointer.y - y) > cell) {
+        if (key !== pointer?.head && key !== pointer?.tail) {
           pixel.heat *= decay
           if (pixel.heat < 0.02) {
             pixels.delete(key)
@@ -91,22 +91,27 @@ export default function PixelTrail() {
       const rect = canvas.getBoundingClientRect()
       const px = Math.floor((event.clientX - rect.left) / cell) * cell
       const py = Math.floor((event.clientY - rect.top) / cell) * cell
-      pointer = { x: px, y: py }
-      for (let dx = -1; dx <= 1; dx++) {
-        for (let dy = -1; dy <= 1; dy++) {
-          const x = px + dx * cell
-          const y = py + dy * cell
-          if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) continue
-          if (bounds.some(b => x < b.right && x + cell > b.left && y < b.bottom && y + cell > b.top)) continue
-          const key = x + ':' + y
-          if (!pixels.has(key)) {
-            pixels.set(key, { x, y, heat: 0, color: colors[colorIndex] })
-            // A coprime stride visits all 120 hues before repeating.
-            colorIndex = (colorIndex + 37) % colors.length
-          }
-          const pixel = pixels.get(key)
-          pixel.heat = Math.min(1, pixel.heat + (dx || dy ? 0.4 : 1))
+      // Keep a single trailing neighbour on the dominant axis, including within-cell moves.
+      const dx = px - (pointer?.x ?? px)
+      const dy = py - (pointer?.y ?? py)
+      let tail = pointer?.tail ?? (px - cell) + ':' + py
+      if (dx || dy) {
+        tail = Math.abs(dx) >= Math.abs(dy)
+          ? (px - Math.sign(dx) * cell) + ':' + py
+          : px + ':' + (py - Math.sign(dy) * cell)
+      }
+      pointer = { x: px, y: py, head: px + ':' + py, tail }
+      for (const key of [pointer.head, pointer.tail]) {
+        const [x, y] = key.split(':').map(Number)
+        if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) continue
+        if (bounds.some(b => x < b.right && x + cell > b.left && y < b.bottom && y + cell > b.top)) continue
+        if (!pixels.has(key)) {
+          pixels.set(key, { x, y, heat: 0, color: colors[colorIndex] })
+          // A coprime stride visits all 120 hues before repeating.
+          colorIndex = (colorIndex + 37) % colors.length
         }
+        const pixel = pixels.get(key)
+        pixel.heat = Math.min(1, pixel.heat + (key === pointer.head ? 1 : 0.4))
       }
       if (frame === null) lastTime = performance.now()
       schedule()

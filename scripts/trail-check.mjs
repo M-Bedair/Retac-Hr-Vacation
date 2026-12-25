@@ -45,6 +45,24 @@ try {
       assert.equal(await canvas.evaluate(c => c.width), 0)
       assert.equal(await page.evaluate(() => window.paints), 0)
     } else {
+      const litCells = () => canvas.evaluate(c => {
+        const d = Math.min(devicePixelRatio, 2)
+        const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+        const lit = []
+        for (let y = 7; y * d < c.height; y += 14) {
+          for (let x = 7; x * d < c.width; x += 14) {
+            if (data[4 * (y * d * c.width + x * d) + 3]) lit.push([x, y])
+          }
+        }
+        return lit
+      })
+      assert.deepEqual(await litCells(), [[21, 35], [35, 35]])
+      if (process.env.GLARE_SHOTS) await page.screenshot({ path: '../qa/pair-' + mode + '.png', clip: { x: 0, y: 0, width: 105, height: 80 } })
+      await page.mouse.move(35, 105)
+      await page.waitForTimeout(65)
+      assert.deepEqual(await litCells(), [[21, 35], [35, 35], [35, 91], [35, 105]])
+      await page.mouse.move(35, 35)
+      await page.waitForTimeout(60)
       const initial = await sample(35, 35)
       assert.equal(initial[3], 255)
       await page.mouse.move(245, 35, { steps: 15 })
@@ -55,6 +73,9 @@ try {
       if (process.env.GLARE_SHOTS) await page.screenshot({ path: '../qa/trail-' + mode + '.png', clip: { x: 0, y: 0, width: 300, height: 95 } })
       await page.mouse.move(610, 95, { steps: 40 })
       await page.mouse.move(35, 140, { steps: 45 })
+      await page.mouse.move(610, 35, { steps: 45 })
+      await page.mouse.move(35, 75, { steps: 45 })
+      await page.waitForTimeout(80)
       assert.equal(await page.evaluate(() => window.paintColors.size), 120)
       await page.locator('input[type=email]').hover()
       await page.waitForTimeout(1500)

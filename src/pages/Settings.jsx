@@ -225,7 +225,7 @@ export default function Settings() {
               <div className="rounded-xl bg-canvas px-3 py-2 text-sm font-bold text-ink-900" aria-live="polite">
                 {validDays ? t('settings.employeeTotal', { count: total }) : t('settings.invalidDays')}
               </div>
-              <MagneticAction type="submit" disabled={saving || !validDays} className="btn-primary w-full">
+              <MagneticAction starBorder type="submit" disabled={saving || !validDays} className="btn-primary w-full">
                 {editing ? <Save size={16} /> : <UserPlus size={16} />}
                 {t(editing ? 'settings.saveEmployee' : 'settings.addEmployee')}
               </MagneticAction>

@@ -4,7 +4,7 @@ import { useSpring } from 'motion/react'
 const spring = { stiffness: 100, damping: 10, mass: 0.5 }
 const fineMotion = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
 
-export default function MagneticAction({ as: Action = 'button', disabled, className, ...props }) {
+export default function MagneticAction({ as: Action = 'button', disabled, className, starBorder = false, children, ...props }) {
   const ref = useRef(null)
   const x = useSpring(0, spring)
   const y = useSpring(0, spring)
@@ -60,5 +60,10 @@ export default function MagneticAction({ as: Action = 'button', disabled, classN
     }
   }, [disabled, x, y])
 
-  return <Action ref={ref} disabled={disabled} className={className + ' magnetic-action'} {...props} />
+  return (
+    <Action ref={ref} disabled={disabled} className={className + ' magnetic-action'} {...props}>
+      {starBorder && <span aria-hidden="true" className="star-border" />}
+      {children}
+    </Action>
+  )
 }
