@@ -223,3 +223,44 @@ html[dir="rtl"] :is(h1, h2, h3, .label) { letter-spacing: normal; line-height: 1
   from { transform: translateX(0); }
   to { transform: translateX(100%); }
 }
+
+.login-greeting > span {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-greeting > span {
+    animation: login-letter-wave 4s ease-in-out infinite;
+  }
+}
+
+@keyframes login-letter-wave {
+  0%, 24%, 100% { transform: translateY(0); }
+  12% { transform: translateY(-0.32em); }
+}
+
+.login-shimmer {
+  --shine: #8474fa;
+  transition: none;
+  color: rgb(var(--accent));
+}
+
+.dark .login-shimmer { --shine: #fff; }
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .login-shimmer {
+      background-image: linear-gradient(100deg, rgb(var(--accent)) 0 42%, var(--shine) 50%, rgb(var(--accent)) 58% 100%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: login-shimmer 2.8s linear infinite;
+    }
+  }
+}
+
+@keyframes login-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}

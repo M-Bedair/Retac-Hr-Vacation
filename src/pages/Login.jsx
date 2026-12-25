@@ -39,6 +39,8 @@ export default function Login() {
     }
   }
 
+  const greeting = "Welcome Back"
+
   return (
     <main className="relative isolate min-h-screen bg-[#F8F9FA] dark:bg-canvas lg:grid lg:grid-cols-2">
 
@@ -54,13 +56,16 @@ export default function Login() {
           />
 
           <div className='text-center'>
-            <h1 className="text-4xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900 lg:text-5xl">
-              {t('login.welcome') || 'Welcome Back'}
+            <h1 lang="en" dir="ltr" aria-label={greeting} className="login-greeting text-4xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900 lg:text-5xl">
+              {Array.from(greeting, (letter, index) => (
+                <span key={index} aria-hidden="true" style={{ animationDelay: `${index * 80}ms` }}>
+                  {letter === ' ' ? '\u00a0' : letter}
+                </span>
+              ))}
             </h1>
 
-            <p className="mt-5 max-w-md text-base leading-8 text-[#7A8492] dark:text-ink-500 lg:text-lg">
-              {t('login.welcomeSubtitle') ||
-                'Sign in to HR and continue managing your team with ease.'}
+            <p lang="en" dir="ltr" className="login-shimmer mt-5 inline-block text-xl font-bold leading-8 lg:text-2xl">
+              Sign in to HR
             </p>
 
             <div className="mt-7 h-1.5 w-20 rounded-full bg-[#C49A45]" />
