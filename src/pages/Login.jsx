@@ -86,7 +86,7 @@ export default function Login() {
         <div data-trail-exclude className="relative z-10 w-full max-w-[500px] rounded-3xl border border-[#E9EBEF] dark:border-line bg-white p-7 dark:bg-surface shadow-[0_12px_45px_rgba(16,42,76,0.06)] sm:p-10 lg:p-12">
 
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900">
+            <h2 className="login-shimmer mx-auto w-fit text-center text-3xl font-extrabold tracking-tight">
               {t('login.title')}
             </h2>
 
