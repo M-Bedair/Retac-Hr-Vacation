@@ -1,4 +1,5 @@
-/* From Uiverse.io by zanina-yassine */
+/* From Uiverse.io by zanina-yassine - https://uiverse.io/zanina-yassine/light-dragonfly-12
+   MIT License, Copyright (c) zanina-yassine (Yassine Zanina) */
 .sign-in-panel {
   --login-bg: #eef0f6;
   --login-top: #c6cddd;
@@ -11,7 +12,7 @@
 .sign-in-card {
   --field-border: #e5e5e5;
   --field-shadow: drop-shadow(0 1px 0 #efefef) drop-shadow(0 1px .5px rgb(239 239 239 / .5));
-  width: min(486px, 100%);
+  width: min(380px, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -26,16 +27,6 @@
   --field-border: rgb(var(--ink-500) / .42);
   --field-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / .25));
 }
-.sign-in-mark {
-  width: 80px;
-  height: 80px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(180deg, #fff 50%, #f8f8f888 100%), white;
-  border: 1px solid #f7f7f8;
-  filter: var(--field-shadow);
-  border-radius: 11px;
-}
 .sign-in-title {
   display: flex;
   flex-direction: column;
@@ -49,7 +40,6 @@
   max-width: 80%;
   font-size: .725rem;
   line-height: 1.1rem;
-  min-height: 2.2rem;
   color: rgb(var(--ink-500));
 }
 .sign-in-card form, .sign-in-options, .sign-in-field {

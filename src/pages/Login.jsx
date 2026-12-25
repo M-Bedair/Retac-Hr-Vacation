@@ -1,4 +1,5 @@
-// From Uiverse.io by zanina-yassine
+/* From Uiverse.io by zanina-yassine - https://uiverse.io/zanina-yassine/light-dragonfly-12
+   MIT License, Copyright (c) zanina-yassine (Yassine Zanina) */
 import './Login.css'
 import SignInLoader from '../components/SignInLoader'
 import PixelTrail from '../components/PixelTrail'
@@ -91,9 +92,6 @@ export default function Login() {
       <section className="sign-in-panel flex items-center justify-center px-4 py-8 lg:min-h-screen lg:px-10">
 
         <div data-trail-exclude className="sign-in-card relative z-10">
-          <div className="sign-in-mark">
-            <img src="/logo.png" alt="RETAC El Arish Resort" width="70" />
-          </div>
           <div className="sign-in-title">
             <h2 className="login-shimmer">{t('login.title')}</h2>
             <p>{t('login.subtitle')}</p>
