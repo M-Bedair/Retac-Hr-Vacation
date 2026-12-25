@@ -15,12 +15,15 @@ export default function Navbar({ title, onOpenMenu }) {
   const [query, setQuery] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const searchRef = useRef(null)
   const menuRef = useRef(null)
 
   useEffect(() => {
     const onClick = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
         setMenuOpen(false)
+      }
+      if (!searchRef.current?.contains(event.target)) {
         setSearchOpen(false)
       }
     }
@@ -32,14 +35,14 @@ export default function Navbar({ title, onOpenMenu }) {
     const q = query.trim().toLowerCase()
     if (!q) return []
     return employees
-      .filter((e) => e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q) || e.department.toLowerCase().includes(q))
+      .filter((e) => e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q) || (e.department || '').toLowerCase().includes(q))
       .slice(0, 6)
   }, [employees, query])
 
   const openEmployee = (code) => {
     setQuery('')
     setSearchOpen(false)
-    navigate(`/employees?employee=${code}`)
+    navigate(`/employees?employee=${encodeURIComponent(code)}`)
   }
 
   return (
@@ -49,12 +52,12 @@ export default function Navbar({ title, onOpenMenu }) {
           <Menu size={18} />
         </button>
         <h1 className="truncate text-[19px] font-extrabold tracking-tight text-ink-900 sm:text-[22px]">
-          {title}, <span className="font-semibold text-ink-400">{t('admin')}</span>
+          {title}
         </h1>
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
-        <div className="relative hidden md:block" ref={searchOpen ? menuRef : null}>
+        <div className="relative hidden md:block" ref={searchRef}>
           <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-300" />
           <input
             value={query}
@@ -95,11 +98,12 @@ export default function Navbar({ title, onOpenMenu }) {
             type="button"
             onClick={() => setMenuOpen((value) => !value)}
             className="flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 ps-1.5 pe-2.5 transition hover:border-brand-200"
+            aria-label={user?.displayName || t('member')}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
           >
-            <Avatar name={user?.displayName || t('admin')} size={32} />
-            <span className="hidden text-[13px] font-bold text-ink-900 sm:block">{user?.displayName || t('admin')}</span>
+            <Avatar name={user?.displayName || t('member')} size={32} />
+            <span className="hidden max-w-36 truncate text-[13px] font-bold text-ink-900 sm:block">{user?.displayName || t('member')}</span>
             <ChevronDown size={15} className="text-ink-400" />
           </button>
           {menuOpen ? (

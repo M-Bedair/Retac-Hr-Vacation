@@ -1,4 +1,5 @@
 import React from 'react'
+import { MotionConfig } from 'motion/react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
@@ -13,7 +14,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <I18nProvider>
           <AppProvider>
-            <App />
+            <MotionConfig reducedMotion="user"><App /></MotionConfig>
           </AppProvider>
         </I18nProvider>
       </BrowserRouter>

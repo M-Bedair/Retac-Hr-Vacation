@@ -24,9 +24,10 @@ export function isoOf(date) {
 }
 
 export function parseDate(iso) {
-  if (!iso) return null
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
   const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d)
+  const date = new Date(y, m - 1, d)
+  return isoOf(date) === iso ? date : null
 }
 
 export function todayISO() {
@@ -92,6 +93,7 @@ export function rangesOverlap(aFrom, aTo, bFrom, bTo) {
 
 // Days of a leave that fall inside a given calendar year (0 when it does not overlap).
 export function daysInYear(fromISO, toISO, year) {
+  if (!parseDate(fromISO) || !parseDate(toISO)) return 0
   const yearStart = `${year}-01-01`
   const yearEnd = `${year}-12-31`
   const from = fromISO > yearStart ? fromISO : yearStart
@@ -102,6 +104,7 @@ export function daysInYear(fromISO, toISO, year) {
 
 // Days of a leave that fall inside an arbitrary [startISO, endISO] window.
 export function daysInWindow(fromISO, toISO, startISO, endISO) {
+  if (!parseDate(fromISO) || !parseDate(toISO) || !parseDate(startISO) || !parseDate(endISO)) return 0
   const from = fromISO > startISO ? fromISO : startISO
   const to = toISO < endISO ? toISO : endISO
   if (from > to) return 0

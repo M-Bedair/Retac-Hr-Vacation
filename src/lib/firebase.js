@@ -17,7 +17,7 @@ let app = null
 let db = null
 let auth = null
 
-if (isFirebaseConfigured) {
+if (isFirebaseConfigured && import.meta.env.VITE_USE_DEMO_DATA !== 'true') {
   app = getApps().length ? getApp() : initializeApp(config)
   db = getFirestore(app)
   auth = getAuth(app)

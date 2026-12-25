@@ -1,15 +1,29 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
 import { useI18n } from '../i18n/I18nContext'
 
 export default function Modal({ open, onClose, title, subtitle, children, footer, width = 'max-w-2xl' }) {
   const { t } = useI18n()
+  const dialog = useRef(null)
+  const close = useRef(onClose)
+  close.current = onClose
 
   useEffect(() => {
     if (!open) return undefined
+    const trigger = document.activeElement
+    dialog.current?.focus()
     const onKey = (event) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') close.current()
+      if (event.key !== 'Tab' || !dialog.current) return
+      const controls = dialog.current.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled)')
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      const edge = event.shiftKey ? first : last
+      if (document.activeElement === edge || document.activeElement === dialog.current) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first)?.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
     const previous = document.body.style.overflow
@@ -17,8 +31,9 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previous
+      trigger?.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   return (
     <AnimatePresence>
@@ -34,8 +49,10 @@ export default function Modal({ open, onClose, title, subtitle, children, footer
           <motion.div
             className={`my-auto w-full ${width} rounded-xl2 bg-surface shadow-pop`}
             onMouseDown={(event) => event.stopPropagation()}
+            ref={dialog}
+            tabIndex={-1}
             role="dialog"
-            aria-modal="true"
+            aria-modal="true" aria-label={title}
             initial={{ opacity: 0, y: 48 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 48 }}

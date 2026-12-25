@@ -1,4 +1,4 @@
-import { daysInYear, serviceYears } from './date'
+import { daysInYear, serviceYears, todayISO } from './date.js'
 
 export const SENIOR_YEARS = 10
 export const ANNUAL_BASE_DAYS = 21
@@ -57,9 +57,15 @@ export function yearlyTotal(employee, refISO) {
   return annualEntitlement(employee, refISO) + WEEKLY_REST_DAYS
 }
 
+export function debitsAnnual(type, settings = DEFAULT_SETTINGS) {
+  return type === 'annual' || (type === 'casual' && !settings.casualOwnBucket)
+}
+
 // Full balance picture for one employee for one calendar year.
 export function computeBalance(employee, leaves, settings = DEFAULT_SETTINGS, year = new Date().getFullYear()) {
-  const annual = annualEntitlement(employee)
+  // Current year uses completed service today. Other years use the closing date.
+  const ref = Number(year) === new Date().getFullYear() ? todayISO() : year + '-12-31'
+  const annual = annualEntitlement(employee, ref)
   const weeklyRest = settings.weeklyRestDays ?? WEEKLY_REST_DAYS
   const casualAllowance = settings.casualAllowance ?? 7
   const mine = leaves.filter((l) => l.employeeId === employee.id)
@@ -72,10 +78,10 @@ export function computeBalance(employee, leaves, settings = DEFAULT_SETTINGS, ye
     if (!days) continue
     if (leave.type === 'annual') annualUsed += days
     else if (leave.type === 'casual') casualUsed += days
-    else officialUsed += days
+    else if (leave.type === 'official') officialUsed += days
   }
 
-  const casualCountsOnAnnual = !settings.casualOwnBucket
+  const casualCountsOnAnnual = debitsAnnual('casual', settings)
   const annualRemaining = annual - annualUsed - (casualCountsOnAnnual ? casualUsed : 0)
   const casualRemaining = casualAllowance - casualUsed
 
@@ -89,6 +95,7 @@ export function computeBalance(employee, leaves, settings = DEFAULT_SETTINGS, ye
     annualUsed,
     casualUsed,
     officialUsed,
+    annualDebited: annual - annualRemaining,
     annualRemaining,
     casualRemaining,
     remaining: annualRemaining,

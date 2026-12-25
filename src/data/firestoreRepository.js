@@ -33,23 +33,27 @@ export const firestoreRepository = {
       roles: [],
       settings: DEFAULT_SETTINGS,
     }
-    let ready = 0
-    const push = () => {
-      ready += 1
+    const pending = new Set([...COLLECTIONS, 'settings'])
+    let active = true
+    const fail = () => {
+      if (!active) return
+      active = false
+      listener({ ...state, failed: true, loading: false })
+    }
+    const push = (name) => {
+      if (!active) return
+      pending.delete(name)
       this._state = { ...state }
-      listener({ ...state, loading: ready < COLLECTIONS.length + 1 })
+      listener({ ...state, loading: pending.size > 0 })
     }
     const unsubscribers = COLLECTIONS.map((name) =>
       onSnapshot(
         collection(db, name),
         (snapshot) => {
-          state[name] = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
-          push()
+          state[name] = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }))
+          push(name)
         },
-        (error) => {
-          console.error(`Firestore subscription failed for ${name}`, error)
-          push()
-        },
+        fail,
       ),
     )
     unsubscribers.push(
@@ -57,12 +61,16 @@ export const firestoreRepository = {
         doc(db, 'settings', 'app'),
         (snapshot) => {
           state.settings = { ...DEFAULT_SETTINGS, ...(snapshot.data() || {}) }
-          push()
+          push('settings')
         },
-        () => push(),
+        fail,
       ),
     )
-    return () => unsubscribers.forEach((unsub) => unsub())
+    return () => {
+      active = false
+      this._state = null
+      unsubscribers.forEach((unsub) => unsub())
+    }
   },
 
   async addEmployee(employee) {
@@ -123,12 +131,12 @@ export const firestoreRepository = {
         return () => {}
       }
       return onAuthStateChanged(auth, (user) =>
-        callback(user ? { uid: user.uid, email: user.email, displayName: user.displayName || user.email, role: 'Admin' } : null),
+        callback(user ? { uid: user.uid, email: user.email, displayName: user.displayName || user.email } : null),
       )
     },
     async signIn(email, password) {
       const credential = await signInWithEmailAndPassword(auth, email, password)
-      return { uid: credential.user.uid, email: credential.user.email, displayName: credential.user.email, role: 'Admin' }
+      return { uid: credential.user.uid, email: credential.user.email, displayName: credential.user.email }
     },
     async signOut() {
       await firebaseSignOut(auth)

@@ -22,13 +22,19 @@ export default function CalendarPage() {
   const [selectedDay, setSelectedDay] = useState(todayISO())
   const today = todayISO()
 
+  function moveMonth(delta) {
+    const next = addMonths(cursor, delta)
+    setCursor(next)
+    setSelectedDay(isoOf(next))
+  }
+
   const grid = useMemo(() => monthGrid(cursor.getFullYear(), cursor.getMonth()), [cursor])
 
   const byDay = useMemo(() => {
     const map = new Map()
+    const dates = grid.map(isoOf)
     for (const leave of leaves) {
-      for (const day of grid) {
-        const iso = isoOf(day)
+      for (const iso of dates) {
         if (leave.from <= iso && leave.to >= iso) {
           if (!map.has(iso)) map.set(iso, [])
           map.get(iso).push(leave)
@@ -59,7 +65,7 @@ export default function CalendarPage() {
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setCursor((date) => addMonths(date, -1))}
+                onClick={() => moveMonth(-1)}
                 className="rounded-xl border border-line p-2 text-ink-500 transition hover:bg-canvas"
                 aria-label={t('calendar.previousMonth')}
               >
@@ -77,7 +83,7 @@ export default function CalendarPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setCursor((date) => addMonths(date, 1))}
+                onClick={() => moveMonth(1)}
                 className="rounded-xl border border-line p-2 text-ink-500 transition hover:bg-canvas"
                 aria-label={t('calendar.nextMonth')}
               >
@@ -86,7 +92,7 @@ export default function CalendarPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-7 border-b border-line bg-canvas/60" dir="ltr">
+          <div className="grid grid-cols-7 border-b border-line bg-canvas/60">
             {weekdaysSatStart(locale).map((day) => (
               <div key={day} className="px-2 py-2 text-center text-[11px] font-bold text-ink-400 ltr:uppercase ltr:tracking-wide">
                 {day}
@@ -94,7 +100,7 @@ export default function CalendarPage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-7" dir="ltr">
+          <div className="grid grid-cols-7">
             {grid.map((day) => {
               const iso = isoOf(day)
               const inMonth = day.getMonth() === cursor.getMonth()
@@ -106,8 +112,10 @@ export default function CalendarPage() {
                 <button
                   key={iso}
                   type="button"
+                  aria-label={formatDate(iso, { locale })}
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedDay(iso)}
-                  className={`min-h-[92px] border-b border-r border-line p-1.5 text-left align-top transition last:border-r-0 ${
+                  className={`min-h-[92px] border-b border-e border-line p-1.5 text-start align-top transition last:border-e-0 ${
                     !inMonth ? 'bg-canvas/40 text-ink-300' : isFriday ? 'bg-[#FBFBFE] hover:bg-canvas/70 dark:bg-[#12161F] dark:hover:bg-canvas' : 'bg-surface hover:bg-canvas/70'
                   } ${isSelected ? 'ring-2 ring-inset ring-brand-400' : ''}`}
                 >

@@ -8,7 +8,7 @@ import EmployeeModal from './EmployeeModal'
 import { DonutChart, TrendChart } from '../components/Charts'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
-import { annualEntitlement, computeBalance, yearlyTotal } from '../lib/leaveRules'
+import { computeBalance } from '../lib/leaveRules'
 import { leaveStyle } from '../lib/themeColors'
 import { useTheme } from '../state/ThemeContext'
 import { daysInWindow, isoOf, monthShort, serviceYears, todayISO } from '../lib/date'
@@ -24,12 +24,21 @@ export default function Employees() {
   const year = new Date().getFullYear()
   const today = todayISO()
 
+  const grouped = useMemo(() => {
+    const map = new Map()
+    for (const leave of leaves) {
+      if (!map.has(leave.employeeId)) map.set(leave.employeeId, [])
+      map.get(leave.employeeId).push(leave)
+    }
+    return map
+  }, [leaves])
+
   const rows = useMemo(
     () =>
       employees
-        .map((employee) => ({ employee, balance: computeBalance(employee, leaves, settings, year) }))
+        .map((employee) => ({ employee, balance: computeBalance(employee, grouped.get(employee.id) || [], settings, year) }))
         .sort((a, b) => a.employee.code.localeCompare(b.employee.code)),
-    [employees, leaves, settings, year],
+    [employees, grouped, settings, year],
   )
 
   const departments = useMemo(() => Array.from(new Set(employees.map((e) => e.department))).sort(), [employees])
@@ -40,7 +49,7 @@ export default function Employees() {
       !q ||
       employee.name.toLowerCase().includes(q) ||
       employee.code.toLowerCase().includes(q) ||
-      employee.jobTitle.toLowerCase().includes(q)
+      (employee.jobTitle || '').toLowerCase().includes(q)
     const matchesDepartment = department === 'all' || employee.department === department
     return matchesQuery && matchesDepartment
   })
@@ -59,7 +68,7 @@ export default function Employees() {
   )
 
   const onLeaveToday = employees.filter((employee) =>
-    leaves.some((leave) => leave.employeeId === employee.id && leave.type !== 'official' && leave.from <= today && leave.to >= today),
+    grouped.get(employee.id)?.some((leave) => leave.employeeId === employee.id && leave.type !== 'official' && leave.from <= today && leave.to >= today),
   ).length
 
   const donutData = [
@@ -208,6 +217,8 @@ export default function Employees() {
                 return (
                   <tr
                     key={employee.id}
+                    tabIndex={0}
+                    onKeyDown={(event) => { if (event.key === 'Enter') openEmployee(employee.code) }}
                     onClick={() => openEmployee(employee.code)}
                     className="cursor-pointer border-t border-line transition hover:bg-canvas/70"
                   >
@@ -223,7 +234,7 @@ export default function Employees() {
                     <td className="px-5 py-3 text-[13px] text-ink-500">{employee.department}</td>
                     <td className="px-5 py-3 text-[13px] text-ink-500">{t('employees.years', { count: serviceYears(employee.joinDate) })}</td>
                     <td className="px-5 py-3 text-[13px] font-semibold text-ink-700">
-                      {annualEntitlement(employee)} {t('d')}
+                      {balance.annualEntitlement} {t('d')}
                     </td>
                     <td className="px-5 py-3 text-[13px] font-semibold text-ink-700">
                       {balance.usedTotal} {t('d')}
@@ -234,7 +245,7 @@ export default function Employees() {
                       </span>
                     </td>
                     <td className="px-5 py-3 text-[13px] font-semibold text-ink-700">
-                      {yearlyTotal(employee)} {t('d')}
+                      {balance.yearlyTotal} {t('d')}
                     </td>
                     <td className="px-5 py-3 text-end">
                       <ChevronRight size={16} className="ms-auto text-ink-300 rtl:rotate-180" />

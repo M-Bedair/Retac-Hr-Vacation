@@ -23,13 +23,13 @@ function Logo() {
 export default function Sidebar({ open, onClose }) {
   const { user, signOut, mode } = useApp()
   const { t } = useI18n()
-  const roleLabel = !user?.role || user.role === 'Admin' ? t('admin') : user.role
+  const roleLabel = !user?.role ? t('member') : user.role === 'Admin' ? t('admin') : user.role
 
   return (
     <>
       {open ? <div className="fixed inset-0 z-30 bg-scrim/30 lg:hidden" onClick={onClose} /> : null}
       <aside
-        className={`fixed inset-y-0 start-0 z-40 flex w-[248px] flex-col border-e border-line bg-surface px-4 py-6 transition-transform duration-200 lg:static lg:!translate-x-0 ${open ? 'translate-x-0' : 'max-lg:-translate-x-full max-lg:rtl:translate-x-full'
+        className={`fixed inset-y-0 start-0 z-40 flex w-[248px] flex-col border-e border-line bg-surface px-4 py-6 transition-transform duration-200 lg:static lg:!translate-x-0 ${open ? 'translate-x-0' : 'max-lg:invisible max-lg:-translate-x-full max-lg:rtl:translate-x-full'
           }`}
       >
         <div className="px-2">
@@ -64,9 +64,9 @@ export default function Sidebar({ open, onClose }) {
             <span className="text-[11px] font-semibold text-ink-500">{mode === 'firebase' ? t('nav.firestore') : t('nav.demo')}</span>
           </div>
           <div className="flex items-center gap-2.5 rounded-xl border border-line px-2.5 py-2">
-            <Avatar name={user?.displayName || t('admin')} size={34} />
+            <Avatar name={user?.displayName || t('member')} size={34} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-bold text-ink-900">{user?.displayName || t('admin')}</p>
+              <p className="truncate text-[13px] font-bold text-ink-900">{user?.displayName || t('member')}</p>
               <p className="truncate text-[11px] text-ink-400">{roleLabel}</p>
             </div>
             <button type="button" onClick={signOut} className="rounded-lg p-1.5 text-ink-400 transition hover:bg-canvas hover:text-ink-700" title={t('nav.signOut')}>

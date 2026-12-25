@@ -20,7 +20,7 @@ export function AppProvider({ children }) {
     if (!authReady) return
 
     // لو Firebase والمستخدم مش مسجل دخول، متبدأيش تحميل البيانات
-    if (repository.mode === 'firebase' && !user) {
+    if (!user) {
       setData({
         employees: [],
         leaves: [],
@@ -36,12 +36,13 @@ export function AppProvider({ children }) {
     const unsubscribe = repository.subscribe((next) => {
       setData({
         ...next,
+        owner: user.uid,
         loading: Boolean(next.loading),
       })
     })
 
     return unsubscribe
-  }, [authReady, user])
+  }, [authReady, user?.uid])
 
   useEffect(() => {
     const unsubscribe = repository.auth.onChange((next) => {
@@ -65,7 +66,8 @@ export function AppProvider({ children }) {
   const value = useMemo(
     () => ({
       mode: dataMode,
-      loading: data.loading,
+      loading: data.loading || Boolean(user && data.owner !== user.uid),
+      failed: data.failed,
       authReady,
       user,
       employees: data.employees,

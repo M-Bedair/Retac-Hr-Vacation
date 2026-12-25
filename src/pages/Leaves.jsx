@@ -5,10 +5,10 @@ import Avatar from '../components/Avatar'
 import LeaveBadge from '../components/LeaveBadge'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
-import { computeBalance, LEAVE_TYPES } from '../lib/leaveRules'
+import { computeBalance, debitsAnnual, LEAVE_TYPES } from '../lib/leaveRules'
 import { leaveStyle, useLeaveStyle } from '../lib/themeColors'
 import { useTheme } from '../state/ThemeContext'
-import { daysInclusive, formatDate, todayISO } from '../lib/date'
+import { daysInclusive, daysInYear, formatDate, todayISO } from '../lib/date'
 
 function leaveTypeLabel(t, value) {
   return value === 'official' ? t('leaveTypes.official') : t(`leaveTypes.${value}`)
@@ -36,7 +36,7 @@ function EmployeeSelect({ employees, value, onChange }) {
     <div className="relative">
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open} onClick={() => setOpen((prev) => !prev)}
         className="flex h-[42px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 text-start text-sm outline-none focus:border-brand-300"
       >
         {selected ? (
@@ -109,7 +109,7 @@ function LeaveTypePicker({ value, onChange }) {
       </span>
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open} onClick={() => setOpen((prev) => !prev)}
         title={t('leaves.chooseType')}
         className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-brand-300 text-accent transition hover:bg-brand-50"
       >
@@ -159,19 +159,28 @@ export default function Leaves() {
 
   const selected = employees.find((employee) => employee.id === employeeId)
   const days = daysInclusive(from, to)
-  const balance = selected ? computeBalance(selected, leaves, settings) : null
-  const remainingAfter = balance ? balance.remaining - (type === 'official' ? 0 : days) : null
+  const year = days ? Number(to.slice(0, 4)) : new Date().getFullYear()
+  const balance = selected ? computeBalance(selected, leaves, settings, year) : null
+  const debit = debitsAnnual(type, settings) ? daysInYear(from, to, year) : 0
+  const remainingAfter = balance ? balance.remaining - debit : null
 
   const rows = useMemo(() => {
-    const running = {}
+    const running = new Map()
+    const staff = new Map(employees.map((employee) => [employee.id, employee]))
     const sorted = [...leaves].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0))
     const annotated = sorted.map((leave) => {
-      const employee = employees.find((e) => e.id === leave.employeeId)
-      const entry = running[leave.employeeId] || { used: 0 }
-      if (leave.type !== 'official') entry.used += leave.days
-      running[leave.employeeId] = entry
-      const entitlement = employee ? computeBalance(employee, [], settings).annualEntitlement : 21
-      return { ...leave, balanceAfter: entitlement - entry.used, employeeName: employee?.name || leave.employeeName, employeeCode: employee?.code || leave.employeeCode }
+      const employee = staff.get(leave.employeeId)
+      const days = daysInclusive(leave.from, leave.to)
+      const year = days ? Number(leave.to.slice(0, 4)) : null
+      if (days && debitsAnnual(leave.type, settings)) {
+        for (let y = Number(leave.from.slice(0, 4)); y <= year; y++) {
+          const key = leave.employeeId + ':' + y
+          running.set(key, (running.get(key) || 0) + daysInYear(leave.from, leave.to, y))
+        }
+      }
+      const used = running.get(leave.employeeId + ':' + year) || 0
+      const entitlement = computeBalance(employee || {}, [], settings, year).annualEntitlement
+      return { ...leave, days, year, balanceAfter: entitlement - used, employeeName: employee?.name || leave.employeeName, employeeCode: employee?.code || leave.employeeCode }
     })
     return annotated.sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0))
   }, [leaves, employees, settings])
@@ -181,7 +190,8 @@ export default function Leaves() {
     setError('')
     setFlash('')
     if (!selected) return setError(t('leaves.errEmployee'))
-    if (!from || !to) return setError(t('leaves.errDates'))
+    if (busy) return
+    if (!from || !to || (!days && to >= from)) return setError(t('leaves.errDates'))
     if (to < from) return setError(t('leaves.errOrder'))
 
     setBusy(true)
@@ -196,19 +206,18 @@ export default function Leaves() {
         to,
         days,
       })
-      const nextRemaining = balance.remaining - (type === 'official' ? 0 : days)
       setFlash(
         t('leaves.flash', {
           days,
           unit: days === 1 ? t('day') : t('days'),
           name: selected.name,
-          remaining: nextRemaining,
-          over: nextRemaining < 0 ? t('leaves.over') : '',
+          remaining: remainingAfter,
+          over: remainingAfter < 0 ? t('leaves.over') : '',
         }),
       )
       setEmployeeId('')
-    } catch (err) {
-      setError(err?.message || t('leaves.errSave'))
+    } catch {
+      setError(t('leaves.errSave'))
     } finally {
       setBusy(false)
     }
@@ -226,11 +235,11 @@ export default function Leaves() {
             </div>
             <div className="lg:col-span-2">
               <label className="label">{t('leaves.from')}</label>
-              <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="input h-[42px]" />
+              <input aria-label={t('leaves.from')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="input h-[42px]" />
             </div>
             <div className="lg:col-span-2">
               <label className="label">{t('leaves.to')}</label>
-              <input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="input h-[42px]" />
+              <input aria-label={t('leaves.to')} type="date" value={to} onChange={(event) => setTo(event.target.value)} className="input h-[42px]" />
             </div>
             <div className="lg:col-span-2">
               <label className="label">{t('leaves.leaveType')}</label>
@@ -249,7 +258,7 @@ export default function Leaves() {
               {balance ? (
                 <>
                   <span>
-                    {t('leaves.currentBalance')}{' '}
+                    {t('leaves.currentBalance')} ({year}){' '}
                     <span className="text-ink-900">
                       {balance.remaining} {t('d')}
                     </span>
@@ -332,7 +341,7 @@ export default function Leaves() {
                       <span className="text-[12px] font-semibold text-ink-400">{t('leaves.notDeducted')}</span>
                     ) : (
                       <span className={`chip ${leave.balanceAfter < 0 ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success'}`}>
-                        {leave.balanceAfter} {t('d')}
+                        {leave.balanceAfter} {t('d')} ({leave.year})
                       </span>
                     )}
                   </td>
@@ -340,7 +349,9 @@ export default function Leaves() {
                   <td className="px-5 py-3 text-end">
                     <button
                       type="button"
-                      onClick={() => deleteLeave(leave.id)}
+                      onClick={() => {
+                        if (window.confirm(t('confirmDelete'))) deleteLeave(leave.id).catch(() => setError(t('writeFailed')))
+                      }}
                       className="rounded-lg p-1.5 text-ink-300 transition hover:bg-danger-soft hover:text-danger"
                       title={t('leaves.deleteLeave')}
                     >

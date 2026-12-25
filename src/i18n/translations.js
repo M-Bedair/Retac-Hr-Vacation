@@ -1,7 +1,11 @@
-import { m } from "motion/react";
-
 export const dictionaries = {
   en: {
+    readFailed: 'Workspace unavailable. Check your connection and access.',
+    retry: 'Retry',
+    confirmDelete: 'Delete this record permanently?',
+    linkedRecord: 'This record is still in use.',
+    writeFailed: 'Could not save changes. Check the values and try again.',
+    member: 'Signed in',
     appTitle: 'Retac HR - Leave Management',
     admin: 'Admin',
     loadingWorkspace: 'Loading your workspace...',
@@ -267,6 +271,12 @@ export const dictionaries = {
     },
   },
   ar: {
+    readFailed: 'تعذر تحميل البيانات. تحقق من الاتصال وصلاحية الوصول.',
+    retry: 'إعادة المحاولة',
+    confirmDelete: 'هل تريد حذف السجل نهائيًا؟',
+    linkedRecord: 'السجل مرتبط ببيانات أخرى.',
+    writeFailed: 'تعذر حفظ التغييرات. راجع القيم وحاول مرة أخرى.',
+    member: 'تم تسجيل الدخول',
     appTitle: 'ريتال للموارد البشرية - إدارة الإجازات',
     admin: 'مدير',
     loadingWorkspace: 'جاري تحميل مساحة العمل...',

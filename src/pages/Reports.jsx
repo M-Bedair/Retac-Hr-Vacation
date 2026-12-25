@@ -6,7 +6,7 @@ import LeaveBadge from '../components/LeaveBadge'
 import { useApp } from '../state/AppContext'
 import { useI18n } from '../i18n/I18nContext'
 import { computeBalance } from '../lib/leaveRules'
-import { daysInWindow, formatDate, isoOf, todayISO } from '../lib/date'
+import { daysInclusive, daysInWindow, formatDate, isoOf, todayISO } from '../lib/date'
 
 export default function Reports() {
   const { employees, leaves, settings } = useApp()
@@ -16,8 +16,8 @@ export default function Reports() {
   const [from, setFrom] = useState(isoOf(new Date(new Date().getFullYear(), new Date().getMonth(), 1)))
   const [to, setTo] = useState(isoOf(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)))
 
-  const employee = employees.find((item) => item.id === employeeId)
-  const validRange = Boolean(from && to && to >= from)
+  const employee = employees.find((item) => item.id === employeeId) || employees[0]
+  const validRange = daysInclusive(from, to) > 0
 
   const matches = useMemo(() => {
     if (!employee || !validRange) return []
@@ -33,13 +33,14 @@ export default function Reports() {
 
   const everyone = useMemo(() => {
     if (!validRange) return []
+    const totals = new Map()
+    for (const leave of leaves) {
+      if (leave.type === 'official') continue
+      const days = daysInWindow(leave.from, leave.to, from, to)
+      totals.set(leave.employeeId, (totals.get(leave.employeeId) || 0) + days)
+    }
     return employees
-      .map((item) => {
-        const days = leaves
-          .filter((leave) => leave.employeeId === item.id && leave.type !== 'official')
-          .reduce((acc, leave) => acc + daysInWindow(leave.from, leave.to, from, to), 0)
-        return { employee: item, days }
-      })
+      .map((employee) => ({ employee, days: totals.get(employee.id) || 0 }))
       .filter((row) => row.days > 0)
       .sort((a, b) => b.days - a.days)
   }, [employees, leaves, from, to, validRange])
@@ -51,7 +52,7 @@ export default function Reports() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="label">{t('reports.employee')}</label>
-            <select value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} className="input h-[42px]">
+            <select aria-label={t('reports.employee')} value={employee?.id || ''} onChange={(event) => setEmployeeId(event.target.value)} className="input h-[42px]">
               {employees.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.code} · {item.name}
@@ -61,11 +62,11 @@ export default function Reports() {
           </div>
           <div>
             <label className="label">{t('reports.from')}</label>
-            <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="input h-[42px]" />
+            <input aria-label={t('reports.from')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="input h-[42px]" />
           </div>
           <div>
             <label className="label">{t('reports.to')}</label>
-            <input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="input h-[42px]" />
+            <input aria-label={t('reports.to')} type="date" value={to} onChange={(event) => setTo(event.target.value)} className="input h-[42px]" />
           </div>
           <div className="flex items-end">
             <div className="flex h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-canvas px-3 text-[12px] font-semibold text-ink-500">
@@ -76,7 +77,9 @@ export default function Reports() {
         </div>
       </Card>
 
-      <div
+      {!validRange || !employee ? (
+        <p role="status">{!employee ? t('leaves.errEmployee') : t('reports.pickPeriod')}</p>
+      ) : <div
         className={`card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between ${
           matches.length ? 'border-[#C7EBD7] bg-[#F4FCF7] dark:border-[#1E4A36] dark:bg-[#0F2A20]' : 'border-line'
         }`}
@@ -125,7 +128,7 @@ export default function Reports() {
             </div>
           </div>
         ) : null}
-      </div>
+      </div>}
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
         <Card className="xl:col-span-3" padded={false}>

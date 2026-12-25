@@ -20,30 +20,31 @@ export default function Login() {
 
   const submit = async (event) => {
     event.preventDefault()
+    if (busy) return
     setError('')
     setBusy(true)
 
     try {
       await signIn(email.trim(), password)
       navigate('/employees', { replace: true })
-    } catch (err) {
-      setError(err?.message || t('login.error'))
+    } catch {
+      setError(t('login.error'))
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F9FA] lg:grid lg:grid-cols-2">
+    <main className="min-h-screen bg-[#F8F9FA] [color-scheme:light] lg:grid lg:grid-cols-2">
 
       {/* Left Side - Branding */}
-      <section className="relative flex min-h-[350px] flex-col items-center justify-center overflow-hidden px-8 py-12 lg:min-h-screen lg:items-start lg:px-16 xl:px-24">
+      <section className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-8 py-12 lg:min-h-screen lg:items-start lg:px-16 xl:px-24">
 
         <div className="relative z-10 w-full max-w-lg flex justify-center flex-col items-center">
           <img
             src="/logo.png"
             alt="RETAC El Arish Resort"
-            className="mb-14 h-auto w-52 object-contain lg:w-64 "
+            className="mb-6 lg:mb-14 h-auto w-40 sm:w-52 object-contain lg:w-64 "
           />
 
           <div className='text-center'>
@@ -69,7 +70,7 @@ export default function Login() {
       </section>
 
       {/* Right Side - Login Form */}
-      <section className="flex min-h-[600px] items-center justify-center bg-white px-5 py-12 lg:min-h-screen lg:bg-[#F4F5F7] lg:px-10">
+      <section className="flex min-h-[480px] items-center justify-center bg-white px-5 py-6 lg:py-12 lg:min-h-screen lg:bg-[#F4F5F7] lg:px-10">
 
         <div className="w-full max-w-[500px] rounded-3xl border border-[#E9EBEF] bg-white p-7 shadow-[0_12px_45px_rgba(16,42,76,0.06)] sm:p-10 lg:p-12">
 
@@ -102,7 +103,7 @@ export default function Login() {
 
                 <input
                   id="email"
-                  type="email"
+                  type="email" autoComplete="username" dir="ltr"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder={t('login.emailPlaceholder')}
@@ -129,7 +130,7 @@ export default function Login() {
 
                 <input
                   id="password"
-                  type="password"
+                  type="password" autoComplete="current-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder={t('login.passwordPlaceholder')}

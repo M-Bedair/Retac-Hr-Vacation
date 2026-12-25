@@ -3,7 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import Modal from '../components/Modal'
 import LeaveBadge from '../components/LeaveBadge'
 import Avatar from '../components/Avatar'
-import { annualEntitlement, computeBalance, yearlyTotal } from '../lib/leaveRules'
+import { computeBalance } from '../lib/leaveRules'
 import { chartColors } from '../lib/themeColors'
 import { useTheme } from '../state/ThemeContext'
 import { addMonths, daysInWindow, formatDate, isoOf, monthLabel, serviceYears, startOfMonth } from '../lib/date'
@@ -57,7 +57,7 @@ export default function EmployeeModal({ employee, open, onClose, leaves, setting
 
   if (!emp || !balance) return null
 
-  const usedRatio = Math.min(100, Math.round((balance.usedTotal / balance.annualEntitlement) * 100))
+  const usedRatio = Math.min(100, Math.round((balance.annualDebited / balance.annualEntitlement) * 100))
   const over = balance.remaining < 0
   const currentMonth = monthLabel(monthCursor.getFullYear(), monthCursor.getMonth(), locale)
 
@@ -74,8 +74,8 @@ export default function EmployeeModal({ employee, open, onClose, leaves, setting
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="chip bg-surface text-ink-500">{t('employeeModal.annualDaysYear', { count: annualEntitlement(emp) })}</span>
-          <span className="chip bg-surface text-ink-500">{t('employeeModal.totalDaysYear', { count: yearlyTotal(emp) })}</span>
+          <span className="chip bg-surface text-ink-500">{t('employeeModal.annualDaysYear', { count: balance.annualEntitlement })}</span>
+          <span className="chip bg-surface text-ink-500">{t('employeeModal.totalDaysYear', { count: balance.yearlyTotal })}</span>
         </div>
       </div>
 
@@ -89,7 +89,7 @@ export default function EmployeeModal({ employee, open, onClose, leaves, setting
       <div className="mt-4">
         <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-ink-400">
           <span>{t('employeeModal.yearlyUsed')}</span>
-          <span className={over ? 'text-danger' : 'text-ink-500'}>{t('employeeModal.ofDays', { used: balance.usedTotal, total: balance.annualEntitlement })}</span>
+          <span className={over ? 'text-danger' : 'text-ink-500'}>{t('employeeModal.ofDays', { used: balance.annualDebited, total: balance.annualEntitlement })}</span>
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-canvas">
           <div className="h-full rounded-full" style={{ width: `${usedRatio}%`, background: over ? chart.danger : chart.accent }} />

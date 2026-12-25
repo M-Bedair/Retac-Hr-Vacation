@@ -35,6 +35,7 @@ function nextCode(employees) {
 export default function Settings() {
   const {
     employees,
+    leaves,
     departments,
     roles,
     settings,
@@ -71,8 +72,28 @@ export default function Settings() {
     }
   }, [departments, employeeForm.departmentId])
 
-  const submitEmployee = async (event) => {
-    event.preventDefault()
+  const [saving, setSaving] = useState(false)
+  const [failure, setFailure] = useState('')
+  const run = async (action) => {
+    if (saving) return
+    setSaving(true)
+    setFailure('')
+    setRulesFlash('')
+    try {
+      await action()
+    } catch {
+      setFailure(t('writeFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const remove = (action, linked = false) => {
+    if (linked) return setFailure(t('linkedRecord'))
+    if (window.confirm(t('confirmDelete'))) run(action)
+  }
+
+  const submitEmployee = async () => {
     setEmployeeError('')
     setEmployeeFlash('')
     if (!employeeForm.name.trim()) return setEmployeeError(t('settings.enterName'))
@@ -89,32 +110,35 @@ export default function Settings() {
       })
       setEmployeeFlash(t('settings.added', { name: created.name, code: created.code }))
       setEmployeeForm({ name: '', email: '', departmentId: departments[0]?.id || '', jobTitle: '', joinDate: todayISO() })
-    } catch (error) {
-      setEmployeeError(error?.message || t('settings.addError'))
+    } catch {
+      setEmployeeError(t('settings.addError'))
     }
   }
 
-  const submitDepartment = async (event) => {
-    event.preventDefault()
+  const submitDepartment = async () => {
     if (!departmentForm.name.trim()) return
     await addDepartment({ name: departmentForm.name.trim(), manager: departmentForm.manager.trim() })
     setDepartmentForm({ name: '', manager: '' })
   }
 
-  const submitRole = async (event) => {
-    event.preventDefault()
+  const submitRole = async () => {
     if (!roleForm.name.trim()) return
     await addRole({ name: roleForm.name.trim(), description: roleForm.description.trim(), permissions: roleForm.permissions })
     setRoleForm({ name: '', description: '', permissions: ['leaves.view'] })
   }
 
   const saveRules = async () => {
-    await updateSettings({ casualOwnBucket: rules.casualOwnBucket, casualAllowance: Number(rules.casualAllowance) || 0 })
+    const casualAllowance = Number(rules.casualAllowance)
+    if (rules.casualAllowance === '' || !Number.isSafeInteger(casualAllowance) || casualAllowance < 0) {
+      return setFailure(t('writeFailed'))
+    }
+    await updateSettings({ casualOwnBucket: rules.casualOwnBucket, casualAllowance })
     setRulesFlash(t('settings.rulesSaved'))
   }
 
   return (
     <div className="space-y-5">
+      {failure && <p role="alert" className="text-danger">{failure}</p>}
       <div className="flex flex-wrap gap-2">
         {TABS.map((item) => (
           <button
@@ -134,15 +158,15 @@ export default function Settings() {
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
           <Card className="xl:col-span-2">
             <CardHeader title={t('settings.addEmployee')} subtitle={t('settings.addEmployeeSub')} />
-            <form onSubmit={submitEmployee} className="space-y-3">
+            <form onSubmit={(event) => { event.preventDefault(); run(submitEmployee) }} className="space-y-3">
               <div>
                 <label className="label">{t('settings.fullName')}</label>
-                <input value={employeeForm.name} onChange={(event) => setEmployeeForm({ ...employeeForm, name: event.target.value })} className="input" placeholder={t('settings.namePlaceholder')} />
+                <input aria-label={t('settings.fullName')} value={employeeForm.name} onChange={(event) => setEmployeeForm({ ...employeeForm, name: event.target.value })} className="input" placeholder={t('settings.namePlaceholder')} />
               </div>
 
               <div>
                 <label className="label">{t('settings.department')}</label>
-                <select value={employeeForm.departmentId} onChange={(event) => setEmployeeForm({ ...employeeForm, departmentId: event.target.value })} className="input">
+                <select aria-label={t('settings.department')} value={employeeForm.departmentId} onChange={(event) => setEmployeeForm({ ...employeeForm, departmentId: event.target.value })} className="input">
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}
@@ -152,13 +176,13 @@ export default function Settings() {
               </div>
               <div>
                 <label className="label">{t('settings.jobTitle')}</label>
-                <input value={employeeForm.jobTitle} onChange={(event) => setEmployeeForm({ ...employeeForm, jobTitle: event.target.value })} className="input" placeholder={t('settings.jobPlaceholder')} />
+                <input aria-label={t('settings.jobTitle')} value={employeeForm.jobTitle} onChange={(event) => setEmployeeForm({ ...employeeForm, jobTitle: event.target.value })} className="input" placeholder={t('settings.jobPlaceholder')} />
               </div>
               <div>
                 <label className="label">{t('settings.joinDate')}</label>
-                <input type="date" value={employeeForm.joinDate} onChange={(event) => setEmployeeForm({ ...employeeForm, joinDate: event.target.value })} className="input" />
+                <input aria-label={t('settings.joinDate')} type="date" required min="1000-01-01" max="9999-12-31" value={employeeForm.joinDate} onChange={(event) => setEmployeeForm({ ...employeeForm, joinDate: event.target.value })} className="input" />
               </div>
-              <button type="submit" className="btn-primary w-full">
+              <button type="submit" disabled={saving} className="btn-primary w-full">
                 <UserPlus size={16} />
                 {t('settings.addEmployee')}
               </button>
@@ -184,7 +208,7 @@ export default function Settings() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => deleteEmployee(employee.id)}
+                    onClick={() => remove(() => deleteEmployee(employee.id), leaves.some((l) => l.employeeId === employee.id))}
                     className="rounded-lg p-1.5 text-ink-300 transition hover:bg-danger-soft hover:text-danger"
                     title={t('settings.removeEmployee')}
                   >
@@ -201,16 +225,16 @@ export default function Settings() {
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
           <Card className="xl:col-span-2">
             <CardHeader title={t('settings.addDepartment')} subtitle={t('settings.addDepartmentSub')} />
-            <form onSubmit={submitDepartment} className="space-y-3">
+            <form onSubmit={(event) => { event.preventDefault(); run(submitDepartment) }} className="space-y-3">
               <div>
                 <label className="label">{t('settings.departmentName')}</label>
-                <input value={departmentForm.name} onChange={(event) => setDepartmentForm({ ...departmentForm, name: event.target.value })} className="input" placeholder={t('settings.deptPlaceholder')} />
+                <input aria-label={t('settings.departmentName')} value={departmentForm.name} onChange={(event) => setDepartmentForm({ ...departmentForm, name: event.target.value })} className="input" placeholder={t('settings.deptPlaceholder')} />
               </div>
               <div>
                 <label className="label">{t('settings.managerOptional')}</label>
-                <input value={departmentForm.manager} onChange={(event) => setDepartmentForm({ ...departmentForm, manager: event.target.value })} className="input" placeholder={t('settings.managerPlaceholder')} />
+                <input aria-label={t('settings.managerOptional')} value={departmentForm.manager} onChange={(event) => setDepartmentForm({ ...departmentForm, manager: event.target.value })} className="input" placeholder={t('settings.managerPlaceholder')} />
               </div>
-              <button type="submit" className="btn-primary w-full">
+              <button type="submit" disabled={saving} className="btn-primary w-full">
                 <Building2 size={16} />
                 {t('settings.addDepartment')}
               </button>
@@ -237,7 +261,7 @@ export default function Settings() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => deleteDepartment(department.id)}
+                    onClick={() => remove(() => deleteDepartment(department.id), employees.some((e) => e.departmentId === department.id))}
                     className="rounded-lg p-1.5 text-ink-300 transition hover:bg-danger-soft hover:text-danger"
                     title={t('settings.removeDepartment')}
                   >
@@ -254,14 +278,14 @@ export default function Settings() {
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
           <Card className="xl:col-span-2">
             <CardHeader title={t('settings.addRole')} subtitle={t('settings.addRoleSub')} />
-            <form onSubmit={submitRole} className="space-y-3">
+            <form onSubmit={(event) => { event.preventDefault(); run(submitRole) }} className="space-y-3">
               <div>
                 <label className="label">{t('settings.roleName')}</label>
-                <input value={roleForm.name} onChange={(event) => setRoleForm({ ...roleForm, name: event.target.value })} className="input" placeholder={t('settings.rolePlaceholder')} />
+                <input aria-label={t('settings.roleName')} value={roleForm.name} onChange={(event) => setRoleForm({ ...roleForm, name: event.target.value })} className="input" placeholder={t('settings.rolePlaceholder')} />
               </div>
               <div>
                 <label className="label">{t('settings.description')}</label>
-                <input value={roleForm.description} onChange={(event) => setRoleForm({ ...roleForm, description: event.target.value })} className="input" placeholder={t('settings.descriptionPlaceholder')} />
+                <input aria-label={t('settings.description')} value={roleForm.description} onChange={(event) => setRoleForm({ ...roleForm, description: event.target.value })} className="input" placeholder={t('settings.descriptionPlaceholder')} />
               </div>
               <div>
                 <label className="label">{t('settings.permissions')}</label>
@@ -293,7 +317,7 @@ export default function Settings() {
                   })}
                 </div>
               </div>
-              <button type="submit" className="btn-primary w-full">
+              <button type="submit" disabled={saving} className="btn-primary w-full">
                 <Plus size={16} />
                 {t('settings.addRoleBtn')}
               </button>
@@ -318,7 +342,7 @@ export default function Settings() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => deleteRole(role.id)}
+                      onClick={() => remove(() => deleteRole(role.id))}
                       className="rounded-lg p-1.5 text-ink-300 transition hover:bg-danger-soft hover:text-danger"
                       title={t('settings.removeRole')}
                     >
@@ -364,6 +388,8 @@ export default function Settings() {
             <div className="space-y-3">
               <button
                 type="button"
+                role="switch"
+                aria-checked={rules.casualOwnBucket}
                 onClick={() => setRules({ ...rules, casualOwnBucket: !rules.casualOwnBucket })}
                 className="flex w-full items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-start"
               >
@@ -378,7 +404,7 @@ export default function Settings() {
 
               <div>
                 <label className="label">{t('settings.casualAllowance')}</label>
-                <input
+                <input aria-label={t('settings.casualAllowance')}
                   type="number"
                   min="0"
                   value={rules.casualAllowance}
@@ -388,7 +414,7 @@ export default function Settings() {
                 />
               </div>
 
-              <button type="button" onClick={saveRules} className="btn-primary w-full">
+              <button type="button" disabled={saving} onClick={() => run(saveRules)} className="btn-primary w-full">
                 <Save size={16} />
                 {t('settings.saveRules')}
               </button>

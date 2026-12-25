@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import Login from './pages/Login'
-import Employees from './pages/Employees'
+import { lazy, Suspense } from 'react'
 import Leaves from './pages/Leaves'
 import CalendarPage from './pages/CalendarPage'
 import Reports from './pages/Reports'
@@ -9,8 +9,10 @@ import Settings from './pages/Settings'
 import { useApp } from './state/AppContext'
 import { useI18n } from './i18n/I18nContext'
 
+const Employees = lazy(() => import('./pages/Employees'))
+
 function Protected({ children }) {
-  const { user, authReady, loading } = useApp()
+  const { user, authReady, loading, failed, signOut } = useApp()
   const { t } = useI18n()
   const location = useLocation()
   if (!authReady || loading) {
@@ -24,7 +26,14 @@ function Protected({ children }) {
     )
   }
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  return children
+  if (failed) return (
+    <main className="grid min-h-screen place-content-center gap-4 p-5">
+      <p role="alert">{t('readFailed')}</p>
+      <button className="btn-primary" onClick={() => window.location.reload()}>{t('retry')}</button>
+      <button className="btn-ghost" onClick={signOut}>{t('nav.signOut')}</button>
+    </main>
+  )
+  return <Suspense fallback={<p role="status">{t('loadingWorkspace')}</p>}>{children}</Suspense>
 }
 
 export default function App() {

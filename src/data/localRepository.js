@@ -4,7 +4,6 @@ import { DEFAULT_SETTINGS } from '../lib/leaveRules'
 const DATA_KEY = 'metrixa-hr:data:v1'
 const SESSION_KEY = 'metrixa-hr:session:v1'
 
-export const DEMO_CREDENTIALS = { email: 'admin@metrixa.co', password: 'metrixa123' }
 
 const uid = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
@@ -138,7 +137,7 @@ export const localRepository = {
       const session = {
         uid: 'demo-admin',
         email,
-        displayName: email === DEMO_CREDENTIALS.email ? 'Farah Mahfouz' : email.split('@')[0],
+        displayName: email.split('@')[0],
         role: 'Admin',
       }
       window.localStorage.setItem(SESSION_KEY, JSON.stringify(session))
