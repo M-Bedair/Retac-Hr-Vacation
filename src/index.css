@@ -58,8 +58,8 @@
     --ink-900: 236 239 247;
     --ink-700: 200 206 221;
     --ink-500: 154 162 182;
-    --ink-400: 128 136 157;
-    --ink-300: 110 118 138;
+    --ink-400: 154 163 185;
+    --ink-300: 140 151 174;
 
     --brand-50: 30 35 64;
     --brand-100: 42 49 92;
@@ -131,3 +131,30 @@ html[dir="rtl"] :is(h1, h2, h3, .label) { letter-spacing: normal; line-height: 1
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+.magnetic-action {
+  position: relative;
+  translate: var(--pull-x, 0px) var(--pull-y, 0px);
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+}
+/* Keep the original hit area clickable throughout the spring movement. */
+.magnetic-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  translate: calc(-1 * var(--pull-x, 0px)) calc(-1 * var(--pull-y, 0px));
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse), (hover: none) {
+  .magnetic-action, .magnetic-action::after { translate: none; }
+}
+
+::view-transition-old(root), ::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(root) { animation: reveal-theme 700ms ease-in-out both; }
+  html[dir="rtl"]::view-transition-new(root) { animation-name: reveal-theme-rtl; }
+}
+@keyframes reveal-theme { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes reveal-theme-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }

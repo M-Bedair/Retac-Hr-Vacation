@@ -1,3 +1,4 @@
+import MagneticAction from '../components/MagneticAction'
 import { useMemo, useState } from 'react'
 import { CalendarPlus, Check, ChevronDown, Plus, Search, Trash2 } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
@@ -275,10 +276,10 @@ export default function Leaves() {
               )}
               {type === 'official' ? <span className="text-success">{t('leaves.officialNotDeducted')}</span> : null}
             </div>
-            <button type="submit" disabled={busy} className="btn-primary">
+            <MagneticAction type="submit" disabled={busy} className="btn-primary">
               <CalendarPlus size={16} />
               {busy ? t('leaves.saving') : t('leaves.add')}
-            </button>
+            </MagneticAction>
           </div>
 
           {error ? <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-xs font-semibold text-danger">{error}</p> : null}

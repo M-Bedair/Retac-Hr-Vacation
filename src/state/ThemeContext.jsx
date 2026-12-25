@@ -1,73 +1,76 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 export const THEME_STORAGE_KEY = 'metrixa-hr:theme:v1'
-
 const ThemeContext = createContext(null)
+const darkQuery = '(prefers-color-scheme: dark)'
+const nextMode = { light: 'system', system: 'dark', dark: 'light' }
 
-export function storedTheme() {
-  if (typeof window === 'undefined') return null
+function storedTheme() {
   try {
-    const value = window.localStorage.getItem(THEME_STORAGE_KEY)
-    return value === 'dark' || value === 'light' ? value : null
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'light' || saved === 'dark') return saved
   } catch {
-    return null
+    // Follow the OS when storage is unavailable.
   }
+  return 'system'
 }
 
-export function systemTheme() {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'light'
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
-
-export function applyTheme(theme) {
-  const root = document.documentElement
-  root.classList.toggle('dark', theme === 'dark')
-  root.style.colorScheme = theme
+function systemTheme() {
+  return window.matchMedia?.(darkQuery).matches ? 'dark' : 'light'
 }
 
 export function ThemeProvider({ children }) {
-  // index.html sets the class before first paint, so this always agrees with what is on screen.
-  const [theme, setThemeState] = useState(() => storedTheme() || systemTheme())
+  const [selection, setSelection] = useState(storedTheme)
+  const [system, setSystem] = useState(systemTheme)
+  const transition = useRef(null)
+  const theme = selection === 'system' ? system : selection
+  const next = nextMode[selection]
 
-  useEffect(() => {
-    applyTheme(theme)
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    root.style.colorScheme = theme
   }, [theme])
 
-  // Until the person picks a theme themselves, follow the operating system.
   useEffect(() => {
-    if (!window.matchMedia) return undefined
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = (event) => {
-      if (!storedTheme()) setThemeState(event.matches ? 'dark' : 'light')
-    }
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [])
-
-  const setTheme = useCallback((next) => {
-    const value = next === 'dark' ? 'dark' : 'light'
-    setThemeState(value)
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, value)
-    } catch {
-      // Private browsing: the theme still applies for this session.
-    }
+    const media = window.matchMedia?.(darkQuery)
+    const refresh = () => setSystem(systemTheme())
+    media?.addEventListener('change', refresh)
+    refresh()
+    return () => media?.removeEventListener('change', refresh)
   }, [])
 
   const toggleTheme = useCallback(() => {
-    setThemeState((current) => {
-      const next = current === 'dark' ? 'light' : 'dark'
+    const apply = () => {
+      setSelection(next)
       try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, next)
+        localStorage.setItem(THEME_STORAGE_KEY, next)
       } catch {
-        // ignore
+        // The selection still applies in memory.
       }
-      return next
-    })
-  }, [])
+    }
+    const resolved = next === 'system' ? system : next
+    transition.current?.skipTransition()
+    if (theme === resolved || !document.startViewTransition ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      apply()
+      return
+    }
+    try {
+      const current = document.startViewTransition(() => flushSync(apply))
+      transition.current = current
+      current.ready.catch(() => {}) // A newer selection can skip this snapshot.
+      current.finished.finally(() => {
+        if (transition.current === current) transition.current = null
+      })
+    } catch {
+      apply()
+    }
+  }, [next, theme, system])
 
-  const value = useMemo(() => ({ theme, isDark: theme === 'dark', setTheme, toggleTheme }), [theme, setTheme, toggleTheme])
-
+  const value = useMemo(() => ({ theme, selection, next, isDark: theme === 'dark', toggleTheme }),
+    [theme, selection, next, toggleTheme])
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 

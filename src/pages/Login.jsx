@@ -1,3 +1,5 @@
+import ThemeToggler from '../components/ThemeToggler'
+import MagneticAction from '../components/MagneticAction'
 
 import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
@@ -37,7 +39,7 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F9FA] [color-scheme:light] lg:grid lg:grid-cols-2">
+    <main className="min-h-screen bg-[#F8F9FA] dark:bg-canvas lg:grid lg:grid-cols-2">
 
       {/* Left Side - Branding */}
       <section className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-8 py-12 lg:min-h-screen lg:items-start lg:px-16 xl:px-24">
@@ -46,15 +48,15 @@ export default function Login() {
           <img
             src="/logo.png"
             alt="RETAC El Arish Resort"
-            className="mb-6 lg:mb-14 h-auto w-40 sm:w-52 object-contain lg:w-64 "
+            className="mb-6 lg:mb-14 h-auto w-40 sm:w-52 object-contain lg:w-64 dark:rounded-xl dark:bg-white dark:p-2 "
           />
 
           <div className='text-center'>
-            <h1 className="text-4xl font-extrabold tracking-tight text-[#102A4C] lg:text-5xl">
+            <h1 className="text-4xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900 lg:text-5xl">
               {t('login.welcome') || 'Welcome Back'}
             </h1>
 
-            <p className="mt-5 max-w-md text-base leading-8 text-[#7A8492] lg:text-lg">
+            <p className="mt-5 max-w-md text-base leading-8 text-[#7A8492] dark:text-ink-500 lg:text-lg">
               {t('login.welcomeSubtitle') ||
                 'Sign in to HR and continue managing your team with ease.'}
             </p>
@@ -64,24 +66,24 @@ export default function Login() {
         </div>
 
         {/* Subtle decorative shapes */}
-        <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full border border-[#E9EBEF]" />
-        <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full border border-[#E9EBEF]" />
+        <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full border border-[#E9EBEF] dark:border-line" />
+        <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full border border-[#E9EBEF] dark:border-line" />
 
-        <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full border border-[#E9EBEF]" />
+        <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full border border-[#E9EBEF] dark:border-line" />
 
       </section>
 
       {/* Right Side - Login Form */}
-      <section className="flex min-h-[480px] items-center justify-center bg-white px-5 py-6 lg:py-12 lg:min-h-screen lg:bg-[#F4F5F7] lg:px-10">
+      <section className="flex min-h-[480px] items-center justify-center bg-white px-5 py-6 lg:py-12 lg:min-h-screen lg:bg-[#F4F5F7] dark:bg-canvas lg:dark:bg-canvas lg:px-10">
 
-        <div className="w-full max-w-[500px] rounded-3xl border border-[#E9EBEF] bg-white p-7 shadow-[0_12px_45px_rgba(16,42,76,0.06)] sm:p-10 lg:p-12">
+        <div className="w-full max-w-[500px] rounded-3xl border border-[#E9EBEF] dark:border-line bg-white p-7 dark:bg-surface shadow-[0_12px_45px_rgba(16,42,76,0.06)] sm:p-10 lg:p-12">
 
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight text-[#102A4C]">
+            <h2 className="text-3xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900">
               {t('login.title')}
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-[#89919D]">
+            <p className="mt-2 text-sm leading-6 text-[#89919D] dark:text-ink-500">
               {t('login.subtitle')}
             </p>
           </div>
@@ -91,7 +93,7 @@ export default function Login() {
             {/* Email */}
             <div>
               <label
-                className="mb-2 block text-sm font-semibold text-[#344054]"
+                className="mb-2 block text-sm font-semibold text-[#344054] dark:text-ink-700"
                 htmlFor="email"
               >
                 {t('login.email')}
@@ -110,7 +112,7 @@ export default function Login() {
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder={t('login.emailPlaceholder')}
                   required
-                  className="h-14 w-full rounded-xl border border-[#E4E7EC] bg-white ps-12 pe-4 text-sm text-[#25344A] outline-none transition-all placeholder:text-[#B0B7C3] hover:border-[#C9CED6] focus:border-[#102A4C] focus:ring-4 focus:ring-[#102A4C]/5"
+                  className="h-14 w-full rounded-xl border border-[#E4E7EC] bg-white ps-12 pe-4 text-sm text-[#25344A] dark:bg-canvas dark:text-ink-900 dark:border-ink-300 dark:focus:border-accent dark:placeholder:text-ink-400 outline-none transition-all placeholder:text-[#B0B7C3] hover:border-[#C9CED6] focus:border-[#102A4C] focus:ring-4 focus:ring-[#102A4C]/5"
                 />
               </div>
             </div>
@@ -118,7 +120,7 @@ export default function Login() {
             {/* Password */}
             <div>
               <label
-                className="mb-2 block text-sm font-semibold text-[#344054]"
+                className="mb-2 block text-sm font-semibold text-[#344054] dark:text-ink-700"
                 htmlFor="password"
               >
                 {t('login.password')}
@@ -137,23 +139,23 @@ export default function Login() {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder={t('login.passwordPlaceholder')}
                   required
-                  className="h-14 w-full rounded-xl border border-[#E4E7EC] bg-white ps-12 pe-4 text-sm text-[#25344A] outline-none transition-all placeholder:text-[#B0B7C3] hover:border-[#C9CED6] focus:border-[#102A4C] focus:ring-4 focus:ring-[#102A4C]/5"
+                  className="h-14 w-full rounded-xl border border-[#E4E7EC] bg-white ps-12 pe-4 text-sm text-[#25344A] dark:bg-canvas dark:text-ink-900 dark:border-ink-300 dark:focus:border-accent dark:placeholder:text-ink-400 outline-none transition-all placeholder:text-[#B0B7C3] hover:border-[#C9CED6] focus:border-[#102A4C] focus:ring-4 focus:ring-[#102A4C]/5"
                 />
               </div>
             </div>
 
             {/* Error */}
             {error && (
-              <p className="rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600">
+              <p className="rounded-xl bg-red-50 px-4 py-3 text-xs font-semibold text-red-600 dark:bg-danger-soft dark:text-danger">
                 {error}
               </p>
             )}
 
             {/* Submit */}
-            <button
+            <MagneticAction
               type="submit"
               disabled={busy}
-              className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#102A4C] text-sm font-bold text-white shadow-sm transition-all hover:bg-[#193B63] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-[#102A4C] dark:bg-[#234B78] dark:hover:bg-[#305F92] text-sm font-bold text-white shadow-sm transition-all hover:bg-[#193B63] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? t('login.submitting') : t('login.submit')}
 
@@ -161,12 +163,13 @@ export default function Login() {
                 size={18}
                 className="rtl:rotate-180"
               />
-            </button>
+            </MagneticAction>
 
           </form>
 
-          <div className="mt-8 border-t border-[#EEF0F2] pt-6">
+          <div className="mt-8 border-t border-[#EEF0F2] dark:border-line flex items-center gap-2 pt-6">
             <LanguageToggle />
+            <ThemeToggler />
           </div>
 
         </div>

@@ -1,3 +1,4 @@
+import MagneticAction from '../components/MagneticAction'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronRight, Search, UserPlus } from 'lucide-react'
@@ -64,9 +65,9 @@ export default function Employees() {
                 </option>
               ))}
             </select>
-            <Link to="/settings" className="btn-primary h-10">
+            <MagneticAction as={Link} to="/settings" className="btn-primary h-10">
               <UserPlus size={16} /> {t('settings.addEmployee')}
-            </Link>
+            </MagneticAction>
           </div>
         </div>
 

@@ -1,3 +1,4 @@
+import MagneticAction from '../components/MagneticAction'
 import { useEffect, useState } from 'react'
 import { Building2, Pencil, Check, Plus, RotateCcw, Save, ShieldCheck, Trash2, UserPlus } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
@@ -224,10 +225,10 @@ export default function Settings() {
               <div className="rounded-xl bg-canvas px-3 py-2 text-sm font-bold text-ink-900" aria-live="polite">
                 {validDays ? t('settings.employeeTotal', { count: total }) : t('settings.invalidDays')}
               </div>
-              <button type="submit" disabled={saving || !validDays} className="btn-primary w-full">
+              <MagneticAction type="submit" disabled={saving || !validDays} className="btn-primary w-full">
                 {editing ? <Save size={16} /> : <UserPlus size={16} />}
                 {t(editing ? 'settings.saveEmployee' : 'settings.addEmployee')}
-              </button>
+              </MagneticAction>
               {editing && <button type="button" disabled={saving} className="btn-ghost w-full" onClick={() => startForm()}>
                 {t('settings.cancel')}
               </button>}
@@ -284,10 +285,10 @@ export default function Settings() {
                 <label className="label">{t('settings.managerOptional')}</label>
                 <input aria-label={t('settings.managerOptional')} value={departmentForm.manager} onChange={(event) => setDepartmentForm({ ...departmentForm, manager: event.target.value })} className="input" placeholder={t('settings.managerPlaceholder')} />
               </div>
-              <button type="submit" disabled={saving} className="btn-primary w-full">
+              <MagneticAction type="submit" disabled={saving} className="btn-primary w-full">
                 <Building2 size={16} />
                 {t('settings.addDepartment')}
-              </button>
+              </MagneticAction>
             </form>
           </Card>
 
@@ -367,10 +368,10 @@ export default function Settings() {
                   })}
                 </div>
               </div>
-              <button type="submit" disabled={saving} className="btn-primary w-full">
+              <MagneticAction type="submit" disabled={saving} className="btn-primary w-full">
                 <Plus size={16} />
                 {t('settings.addRoleBtn')}
-              </button>
+              </MagneticAction>
             </form>
           </Card>
 
@@ -464,10 +465,10 @@ export default function Settings() {
                 />
               </div>
 
-              <button type="button" disabled={saving} onClick={() => run(saveRules)} className="btn-primary w-full">
+              <MagneticAction type="button" disabled={saving} onClick={() => run(saveRules)} className="btn-primary w-full">
                 <Save size={16} />
                 {t('settings.saveRules')}
-              </button>
+              </MagneticAction>
               {rulesFlash ? <p className="rounded-xl bg-success-soft px-3.5 py-2.5 text-xs font-semibold text-success">{rulesFlash}</p> : null}
 
               {mode === 'demo' ? (

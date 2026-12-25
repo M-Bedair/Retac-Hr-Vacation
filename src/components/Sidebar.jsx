@@ -16,7 +16,7 @@ export const NAV_ITEMS = [
 function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      <img src='/logo.png' alt='logo-retac' className="w-36 h-auto mx-auto" />
+      <img src='/logo.png' alt='logo-retac' className="w-36 h-auto mx-auto dark:rounded-xl dark:bg-white dark:p-2" />
     </div>
   )
 }
