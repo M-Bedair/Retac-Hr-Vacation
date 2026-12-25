@@ -1,3 +1,4 @@
+import PixelTrail from '../components/PixelTrail'
 import ThemeToggler from '../components/ThemeToggler'
 import MagneticAction from '../components/MagneticAction'
 
@@ -39,12 +40,13 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F9FA] dark:bg-canvas lg:grid lg:grid-cols-2">
+    <main className="relative isolate min-h-screen bg-[#F8F9FA] dark:bg-canvas lg:grid lg:grid-cols-2">
 
+      <PixelTrail />
       {/* Left Side - Branding */}
       <section className="relative flex min-h-[240px] flex-col items-center justify-center overflow-hidden px-8 py-12 lg:min-h-screen lg:items-start lg:px-16 xl:px-24">
 
-        <div className="relative z-10 w-full max-w-lg flex justify-center flex-col items-center">
+        <div data-trail-exclude className="relative z-10 w-full max-w-lg flex justify-center flex-col items-center">
           <img
             src="/logo.png"
             alt="RETAC El Arish Resort"
@@ -76,7 +78,7 @@ export default function Login() {
       {/* Right Side - Login Form */}
       <section className="flex min-h-[480px] items-center justify-center bg-white px-5 py-6 lg:py-12 lg:min-h-screen lg:bg-[#F4F5F7] dark:bg-canvas lg:dark:bg-canvas lg:px-10">
 
-        <div className="w-full max-w-[500px] rounded-3xl border border-[#E9EBEF] dark:border-line bg-white p-7 dark:bg-surface shadow-[0_12px_45px_rgba(16,42,76,0.06)] sm:p-10 lg:p-12">
+        <div data-trail-exclude className="relative z-10 w-full max-w-[500px] rounded-3xl border border-[#E9EBEF] dark:border-line bg-white p-7 dark:bg-surface shadow-[0_12px_45px_rgba(16,42,76,0.06)] sm:p-10 lg:p-12">
 
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900">

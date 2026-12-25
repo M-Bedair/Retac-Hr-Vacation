@@ -158,3 +158,30 @@ html[dir="rtl"] :is(h1, h2, h3, .label) { letter-spacing: normal; line-height: 1
 }
 @keyframes reveal-theme { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes reveal-theme-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+
+/* Only clip the decorative layer. Card contents and focus outlines stay intact. */
+.card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card-glare::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 260px;
+    height: 260px;
+    transform: translate3d(calc(var(--glare-x, 0px) - 50%), calc(var(--glare-y, 0px) - 50%), 0);
+    background: radial-gradient(circle, rgb(255 162 0 / 45%), rgb(255 162 0 / 0%) 65%);
+    filter: blur(8px);
+    opacity: 0;
+    transition: opacity 250ms ease;
+  }
+  .card-glare[data-lit]::before { opacity: .55; }
+  .dark .card-glare[data-lit]::before { opacity: .38; }
+}

@@ -1,3 +1,4 @@
+import GlareCard from '../components/GlareCard'
 import { useMemo, useState } from 'react'
 import { CalendarRange, CheckCircle2, XCircle } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
@@ -112,7 +113,7 @@ export default function Reports() {
           </div>
         </div>
         {balance ? (
-          <div className="flex flex-wrap items-center gap-4 rounded-xl bg-surface px-4 py-3">
+          <GlareCard className="flex flex-wrap items-center gap-4 rounded-xl bg-surface px-4 py-3">
             <div>
               <p className="text-[10px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">{t('reports.balanceNow')}</p>
               <p className={`text-[17px] font-extrabold ${balance.remaining < 0 ? 'text-danger' : 'text-ink-900'}`}>
@@ -126,7 +127,7 @@ export default function Reports() {
                 {balance.yearlyTotal} {t('d')}
               </p>
             </div>
-          </div>
+          </GlareCard>
         ) : null}
       </div>}
 

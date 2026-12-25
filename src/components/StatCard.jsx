@@ -1,3 +1,4 @@
+import GlareCard from './GlareCard'
 export default function StatCard({ icon: Icon, label, value, hint, tone = 'up', accent = 'brand' }) {
   const accents = {
     brand: 'bg-brand-50 text-accent',
@@ -12,7 +13,7 @@ export default function StatCard({ icon: Icon, label, value, hint, tone = 'up', 
     flat: 'bg-canvas text-ink-400',
   }
   return (
-    <div className="card p-5">
+    <GlareCard className="card p-5">
       <div className="flex items-center gap-2.5">
         <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${accents[accent]}`}>
           <Icon size={16} strokeWidth={2.2} />
@@ -25,6 +26,6 @@ export default function StatCard({ icon: Icon, label, value, hint, tone = 'up', 
           <span className={`chip ${tones[tone]}`}>{hint}</span>
         </div>
       ) : null}
-    </div>
+    </GlareCard>
   )
 }

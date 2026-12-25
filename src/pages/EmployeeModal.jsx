@@ -1,3 +1,4 @@
+import GlareCard from '../components/GlareCard'
 import { useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import Modal from '../components/Modal'
@@ -16,10 +17,10 @@ function Tile({ label, value, tone = 'default' }) {
     bad: 'text-danger',
   }
   return (
-    <div className="rounded-xl border border-line px-4 py-3">
+    <GlareCard className="rounded-xl border border-line px-4 py-3">
       <p className="text-[11px] font-semibold text-ink-400">{label}</p>
       <p className={`mt-1 text-[19px] font-extrabold leading-none ${tones[tone]}`}>{value}</p>
-    </div>
+    </GlareCard>
   )
 }
 
