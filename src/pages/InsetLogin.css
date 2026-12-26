@@ -1,15 +1,55 @@
 /* From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/brave-moose-56
 MIT License, Copyright (c) Praashoo7 (Prashant) */
-.login-page .sign-in-card {--inset:inset 2px 5px 10px rgb(18 35 72 / .14);border:1px solid rgb(var(--line));border-radius:25px;gap:10px}
-.dark .login-page .sign-in-card {--inset:inset 2px 5px 10px rgb(5 5 5 / .88)}
-.login-page .sign-in-card form {gap:10px}
-.login-page .sign-in-field input {background:rgb(var(--canvas));box-shadow:var(--inset);border:0;border-radius:25px;filter:none;height:44px}
-.login-page .sign-in-field input:focus {box-shadow:var(--inset),0 0 0 2px rgb(var(--accent))}
-.login-page .sign-in-field .sign-in-icon {width:1.3em;height:1.3em;bottom:12px}
-.login-page .sign-in-reveal {height:44px;border-radius:25px}
-.login-page h1[lang=ar] span {margin-inline:.12em}
-@media(min-width:600px){.login-page .sign-in-card {padding-inline:2em}}
-@media(hover:hover) and (pointer:fine) and (min-width:1100px) and (min-height:610px) and (prefers-reduced-motion:no-preference){
- .login-page .sign-in-card {transition:transform .4s ease-in-out,border-color .4s ease-in-out}
- .login-page .sign-in-card:hover {transform:scale(1.05);border-color:rgb(var(--ink-700))}
+main.login-page {
+  background: #e9edf4;
+  --login-field: #f5f7fb;
+  --login-muted: #58647a;
+  --inset: inset 2px 5px 10px rgb(18 35 72 / .14);
+}
+.dark main.login-page {
+  background: #212121;
+  --login-field: #171717;
+  --login-muted: #ababab;
+  --inset: inset 2px 5px 10px #050505;
+}
+.login-page .sign-in-card {
+  width: min(364px, 100%);
+  min-height: 464px;
+  padding: 52px clamp(22px, 9vw, 40px) 32px;
+  gap: 36px;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(18 35 72 / .07);
+}
+.dark .login-page .sign-in-card {
+  background: #171717;
+  box-shadow: none;
+  color: #fafafa;
+}
+.login-page .sign-in-title h2 { font-size: 1.2rem; font-weight: 500; }
+.login-page .sign-in-card form { gap: 12px; }
+.login-page .sign-in-field input {
+  background: var(--login-field);
+  box-shadow: var(--inset);
+  border: 0;
+  border-radius: 25px;
+  filter: none;
+  height: 50px;
+  padding-inline-start: 44px;
+}
+.login-page .sign-in-field:dir(rtl) #email { padding: 0 44px 0 12px; }
+.login-page .sign-in-field input:focus { box-shadow: var(--inset), 0 0 0 2px rgb(var(--accent)); }
+.login-page .sign-in-field .sign-in-icon { width: 1.3em; height: 1.3em; bottom: 50%; transform: translateY(50%); }
+.login-page .sign-in-reveal { height: 50px; border-radius: 25px; }
+.login-page :is(.sign-in-reveal, .sign-in-icon, .sign-in-note),
+.login-page .sign-in-field input::placeholder { color: var(--login-muted); }
+.login-page .sign-in-submit { margin-top: 20px; }
+.login-page h1[lang=ar] span { margin-inline: .12em; }
+@media (max-height: 740px) and (max-width: 1023px), (max-height: 630px) {
+  .login-page .sign-in-card { padding-block: 28px; min-height: 0; gap: 22px; }
+  .login-page .sign-in-submit { margin-top: 8px; }
+}
+@media (hover:hover) and (pointer:fine) and (min-width:1100px) and (min-height:610px) and (prefers-reduced-motion:no-preference) {
+  .login-page .sign-in-card { transition: transform .4s ease-in-out; }
+  .login-page .sign-in-card:hover { transform: scale(1.05); }
 }

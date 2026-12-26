@@ -81,22 +81,22 @@ export default function Login() {
       <section className="flex items-center justify-center px-4 py-4">
         <div data-trail-exclude className="sign-in-card relative z-10">
           <div className="sign-in-title">
-            <h2 className="login-shimmer">{t('login.title')}</h2>
-            <p>{t('login.subtitle')}</p>
+            <h2>{t('login.title')}</h2>
+            <p className="sr-only">{t('login.subtitle')}</p>
           </div>
 
           <form aria-busy={busy} onSubmit={submit}>
             <div className="sign-in-field">
-              <label htmlFor="email">{t('login.email')}</label>
+              <label className="sr-only" htmlFor="email">{t('login.email')}</label>
               <EmailIcon />
               <input
                 id="email" disabled={busy} name="email" type="email" autoComplete="username" dir="ltr"
                 value={email} onChange={event => setEmail(event.target.value)}
-                placeholder="name@mail.com" required
+                placeholder={t('login.email')} required
               />
             </div>
             <div className="sign-in-field">
-              <label htmlFor="password">{t('login.password')}</label>
+              <label className="sr-only" htmlFor="password">{t('login.password')}</label>
               <PasswordIcon />
               <input
                 id="password" disabled={busy} name="password" type={visible ? 'text' : 'password'} autoComplete="current-password"

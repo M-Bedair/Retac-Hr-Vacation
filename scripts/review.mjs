@@ -27,7 +27,7 @@ for(const lang of ['ar','en']) for(const theme of ['dark','light']){
    console.log('login',lang,theme,w,h,card)
    assert.equal(w,width)
    if(width!==320) assert.equal(h,height)
-   if(width>1023) assert.equal(card,486)
+   if(width>1023) assert.equal(card,364)
  }
  await p.fill('#email','test@example.invalid');await p.fill('#password','test-password');await p.press('#password','Enter')
  await p.waitForSelector('main .card')

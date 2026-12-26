@@ -298,6 +298,15 @@ html[dir="rtl"] :is(h1, h2, h3, .label) { letter-spacing: normal; line-height: 1
   }
 }
 
+.workspace-head:has(+ main .dashboard-cards) {
+  position: sticky;
+  top: 0;
+}
+.dashboard-cards { padding-block-start: 16px; }
+@media (min-width: 1024px) {
+  .dashboard-cards { padding-block-start: 24px; }
+}
+
 @keyframes dashboard-rise {
   from { opacity: 0; translate: 0 16px; }
 }
@@ -336,35 +345,34 @@ html[dir="rtl"] :is(h1, h2, h3, .label) { letter-spacing: normal; line-height: 1
   inset: -1px;
   z-index: -3;
   border-radius: inherit;
-  background: linear-gradient(163deg, #00ff75 0%, #3700ff 100%);
+  background: linear-gradient(163deg, #56c89a 0%, #7874de 100%);
   opacity: var(--rim-opacity, 0);
 }
 .dashboard-cards > .grid > .card::after {
-  inset: 0;
   z-index: -2;
   background-color: inherit;
   border-radius: var(--surface-radius, inherit);
-  transform: scale(var(--surface-scale, 1));
+  inset: var(--surface-inset, 0px);
 }
 @media (prefers-reduced-motion: no-preference) {
   .dashboard-cards > .grid > .card::before { transition: opacity .3s; }
-  .dashboard-cards > .grid > .card::after { transition: transform .2s, border-radius .2s; }
+  .dashboard-cards > .grid > .card::after { transition: inset .2s; }
 }
 @media (hover: hover) and (pointer: fine) {
   .dashboard-cards > .grid > .card:hover {
     border-color: transparent;
-    box-shadow: 0 0 30px 1px rgba(0, 255, 117, .30), var(--shadow-card);
-    --rim-opacity: 1;
-    --surface-scale: .98;
-    --surface-radius: 20px;
+    box-shadow: 0 0 12px rgb(63 182 148 / .11), var(--shadow-card);
+    --rim-opacity: .5;
+    --surface-inset: 1px;
+    --surface-radius: calc(1rem - 2px);
   }
 }
 .dashboard-cards > .grid > .card:has(:focus-visible) {
   border-color: transparent;
-  box-shadow: 0 0 30px 1px rgba(0, 255, 117, .30), var(--shadow-card);
-  --rim-opacity: 1;
-  --surface-scale: .98;
-  --surface-radius: 20px;
+  box-shadow: 0 0 12px rgb(63 182 148 / .11), var(--shadow-card);
+  --rim-opacity: .5;
+  --surface-inset: 1px;
+  --surface-radius: calc(1rem - 2px);
 }
 
 .retac-footer {
