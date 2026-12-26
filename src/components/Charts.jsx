@@ -1,3 +1,4 @@
+import {useI18n} from '../i18n/I18nContext'
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useChartColors } from '../lib/themeColors'
 
@@ -16,6 +17,7 @@ function tooltipStyle(colors) {
 }
 
 export function DonutChart({ data, total, centerLabel = 'days', daysLabel = 'days', emptyLabel = 'No data' }) {
+  const {num}=useI18n()
   const colors = useChartColors()
   const sum = data.reduce((acc, item) => acc + item.value, 0)
   const { contentStyle, itemStyle, labelStyle } = tooltipStyle(colors)
@@ -38,7 +40,7 @@ export function DonutChart({ data, total, centerLabel = 'days', daysLabel = 'day
             ))}
           </Pie>
           <Tooltip
-            formatter={(value, name) => [`${value} ${daysLabel}`, name]}
+            formatter={(value, name) => [`${num(value)} ${daysLabel}`, name]}
             contentStyle={contentStyle}
             itemStyle={itemStyle}
             labelStyle={labelStyle}
@@ -46,7 +48,7 @@ export function DonutChart({ data, total, centerLabel = 'days', daysLabel = 'day
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[22px] font-extrabold text-ink-900">{total ?? sum}</span>
+        <span className="text-[22px] font-extrabold text-ink-900">{num(total ?? sum)}</span>
         <span className="text-[11px] font-medium text-ink-400">{centerLabel}</span>
       </div>
     </div>
@@ -54,6 +56,7 @@ export function DonutChart({ data, total, centerLabel = 'days', daysLabel = 'day
 }
 
 export function TrendChart({ data, color, daysLabel = 'days', seriesLabel = 'Leave days' }) {
+  const {num}=useI18n()
   const colors = useChartColors()
   const stroke = color || colors.accent
   const { contentStyle, itemStyle, labelStyle } = tooltipStyle(colors)
@@ -68,9 +71,9 @@ export function TrendChart({ data, color, daysLabel = 'days', seriesLabel = 'Lea
         </defs>
         <CartesianGrid strokeDasharray="4 6" stroke={colors.grid} vertical={false} />
         <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: colors.tick }} dy={8} />
-        <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: colors.tick }} width={44} allowDecimals={false} />
+        <YAxis tickFormatter={num} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: colors.tick }} width={44} allowDecimals={false} />
         <Tooltip
-          formatter={(value) => [`${value} ${daysLabel}`, seriesLabel]}
+          formatter={(value) => [`${num(value)} ${daysLabel}`, seriesLabel]}
           contentStyle={contentStyle}
           itemStyle={itemStyle}
           labelStyle={labelStyle}

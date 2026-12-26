@@ -1,3 +1,4 @@
+import {digits} from '../i18n/format.js'
 import { strToU8, zipSync } from 'fflate'
 
 const escapeXML = value => String(value).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '')
@@ -58,7 +59,7 @@ async function printable(rows, rtl) {
       ctx.fillRect(42,y,1600,44)
       ctx.fillStyle = highlight ? '#fff' : '#141629'
       const w = 1600 / row.length
-      row.forEach((value, j) => ctx.fillText(String(value),42 + (rtl ? row.length-j-.5 : j+.5)*w,y+30,w-8))
+      row.forEach((value, j) => ctx.fillText(digits(value,rtl?'ar':'en'),42 + (rtl ? row.length-j-.5 : j+.5)*w,y+30,w-8))
     })
     ctx.fillStyle = '#423c8a'
     ctx.fillText((i/perPage+1) + ' / ' + Math.ceil(body.length/perPage),842,1160)
@@ -74,7 +75,7 @@ export async function downloadReport(rows, rtl, format) {
   const type = pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([bytes], { type }))
-  link.download = 'RETAC-' + rows[1].join('_') + '.' + format
+  link.download = 'RETAC-' + rows[1].join('_').replaceAll('/','-') + '.' + format
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }

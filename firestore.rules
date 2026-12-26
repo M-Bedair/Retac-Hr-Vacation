@@ -56,10 +56,74 @@ service cloud.firestore {
         && optionalText(d,'companyName',200)
         && (!('weeklyRestDays' in d) || (d.weeklyRestDays is int && d.weeklyRestDays >= 0 && d.weeklyRestDays <= 366));
     }
+    // Require a fresh event for this exact document in the same atomic commit.
+    function audited(entity, id, action) {
+      let head = /databases/$(database)/documents/auditHeads/$(entity + '_' + id);
+      let eventId = getAfter(head).data.eventId;
+      let path = /databases/$(database)/documents/audit/$(eventId);
+      let ev = getAfter(path).data;
+      return !exists(path) && ev.entity == entity && ev.target == id && ev.action == action
+        && ev.actor == request.auth.uid && ev.at == request.time;
+    }
+    function changed(ev) {
+      let path = /databases/$(database)/documents/$(ev.entity)/$(ev.target);
+      return (ev.action == 'create' && !exists(path) && existsAfter(path))
+        || (ev.action == 'update' && exists(path) && existsAfter(path) && get(path).data != getAfter(path).data)
+        || (ev.action == 'delete' && exists(path) && !existsAfter(path));
+    }
+    match /audit/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['entity','target','actor','action','at'])
+        && request.resource.data.entity in ['employees','leaves','departments','roles','settings','credits','accounts','policies']
+        && request.resource.data.target.matches('^[^/]+$')
+        && getAfter(/databases/$(database)/documents/auditHeads/$(request.resource.data.entity + '_' + request.resource.data.target)).data.eventId == id
+        && changed(request.resource.data);
+    }
+    match /auditHeads/{key} {
+      function validHead(d) {
+        let path = /databases/$(database)/documents/audit/$(d.eventId);
+        let ev = getAfter(path).data;
+        return d.keys().hasOnly(['eventId']) && d.eventId.matches('^[A-Za-z0-9]{20}$')
+          && !exists(path) && ev.entity + '_' + ev.target == key;
+      }
+      allow create, update: if isAdmin() && validHead(request.resource.data);
+    }
+    function selfAccess(employee, history) {
+      let link = get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data;
+      return link.employeeId == employee
+        && exists(/databases/$(database)/documents/employees/$(employee))
+        && (link.role == 'history' || (!history && link.role == 'profile'));
+    }
+    match /accounts/{id} {
+      allow read: if isAdmin() || (isAuthenticated() && request.auth.uid == id);
+      allow create, update: if isAdmin() && id != request.auth.uid
+        && !exists(/databases/$(database)/documents/accessAdmins/$(id))
+        && request.resource.data.keys().hasOnly(['employeeId','role'])
+        && request.resource.data.role in ['profile','history']
+        && request.resource.data.employeeId.matches('^[^/]+$')
+        && exists(/databases/$(database)/documents/employees/$(request.resource.data.employeeId))
+        && audited('accounts',id,resource == null ? 'create' : 'update');
+      allow delete: if isAdmin() && audited('accounts',id,'delete');
+    }
+    match /policies/{id} {
+      function allowance(n) { return n is int && n >= 0 && n <= 366; }
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && id.matches('^[1-9][0-9]{3}$') && int(id) >= request.time.year()
+        && request.resource.data.keys().hasOnly(['annual','senior','weekly'])
+        && allowance(request.resource.data.annual) && allowance(request.resource.data.senior)
+        && allowance(request.resource.data.weekly)
+        && audited('policies',id,resource == null ? 'create' : 'update');
+    }
     match /employees/{id} {
-      allow read, delete: if isAdmin();
-      allow create: if isAdmin() && validEmployee(request.resource.data);
-      allow update: if isAdmin() && validEmployee(request.resource.data) && request.resource.data.code == resource.data.code;
+      allow get: if isAuthenticated() && selfAccess(id,false);
+      allow read: if isAdmin();
+      allow delete: if isAdmin() && audited('employees',id,'delete');
+      // Never recycle an audited employee ID, even if a link outlives its record.
+      allow create: if isAdmin()
+        && !exists(/databases/$(database)/documents/auditHeads/$('employees_' + id))
+        && audited('employees',id,'create') && validEmployee(request.resource.data);
+      allow update: if isAdmin() && audited('employees',id,'update') && validEmployee(request.resource.data) && request.resource.data.code == resource.data.code;
     }
     match /credits/{id} {
       function validWorkDate(value) {
@@ -80,30 +144,34 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/employees/$(d.employeeId)).data.joinDate <= d.workDate;
       }
       allow read: if isAdmin();
-      allow create: if isAdmin() && validCredit(request.resource.data);
+      allow create: if isAdmin() && audited('credits',id,'create') && validCredit(request.resource.data);
       allow update, delete: if false;
     }
     match /leaves/{id} {
-      allow read, delete: if isAdmin();
-      allow create: if isAdmin() && validLeave(request.resource.data)
+      allow read: if isAdmin() || (isAuthenticated() && selfAccess(resource.data.employeeId,true));
+      allow delete: if isAdmin() && audited('leaves',id,'delete');
+      allow create: if isAdmin() && audited('leaves',id,'create') && validLeave(request.resource.data)
         && exists(/databases/$(database)/documents/employees/$(request.resource.data.employeeId));
-      // Leave records are created or deleted by the current app, never edited.
-      allow update: if false;
+      allow update: if isAdmin() && audited('leaves',id,'update') && validLeave(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && exists(/databases/$(database)/documents/employees/$(request.resource.data.employeeId));
     }
     match /departments/{id} {
-      allow read, delete: if isAdmin();
-      allow create: if isAdmin() && validDepartment(request.resource.data);
+      allow read: if isAdmin();
+      allow delete: if isAdmin() && audited('departments',id,'delete');
+      allow create: if isAdmin() && audited('departments',id,'create') && validDepartment(request.resource.data);
       allow update: if false;
     }
     match /roles/{id} {
       // Display roles do not grant actual access; accessAdmins is console managed.
-      allow read, delete: if isAdmin();
-      allow create: if isAdmin() && validRole(request.resource.data);
+      allow read: if isAdmin();
+      allow delete: if isAdmin() && audited('roles',id,'delete');
+      allow create: if isAdmin() && audited('roles',id,'create') && validRole(request.resource.data);
       allow update: if false;
     }
     match /settings/app {
       allow read: if isAdmin();
-      allow create, update: if isAdmin() && validSettings(request.resource.data);
+      allow create, update: if isAdmin() && audited('settings','app',resource == null ? 'create' : 'update') && validSettings(request.resource.data);
       allow delete: if false;
     }
     match /{document=**} { allow read, write: if false; }

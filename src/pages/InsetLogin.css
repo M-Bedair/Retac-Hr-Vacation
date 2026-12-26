@@ -1,0 +1,15 @@
+/* From Uiverse.io by Praashoo7 - https://uiverse.io/Praashoo7/brave-moose-56
+MIT License, Copyright (c) Praashoo7 (Prashant) */
+.login-page .sign-in-card {--inset:inset 2px 5px 10px rgb(18 35 72 / .14);border:1px solid rgb(var(--line));border-radius:25px;gap:10px}
+.dark .login-page .sign-in-card {--inset:inset 2px 5px 10px rgb(5 5 5 / .88)}
+.login-page .sign-in-card form {gap:10px}
+.login-page .sign-in-field input {background:rgb(var(--canvas));box-shadow:var(--inset);border:0;border-radius:25px;filter:none;height:44px}
+.login-page .sign-in-field input:focus {box-shadow:var(--inset),0 0 0 2px rgb(var(--accent))}
+.login-page .sign-in-field .sign-in-icon {width:1.3em;height:1.3em;bottom:12px}
+.login-page .sign-in-reveal {height:44px;border-radius:25px}
+.login-page h1[lang=ar] span {margin-inline:.12em}
+@media(min-width:600px){.login-page .sign-in-card {padding-inline:2em}}
+@media(hover:hover) and (pointer:fine) and (min-width:1100px) and (min-height:610px) and (prefers-reduced-motion:no-preference){
+ .login-page .sign-in-card {transition:transform .4s ease-in-out,border-color .4s ease-in-out}
+ .login-page .sign-in-card:hover {transform:scale(1.05);border-color:rgb(var(--ink-700))}
+}

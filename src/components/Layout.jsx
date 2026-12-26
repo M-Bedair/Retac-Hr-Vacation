@@ -35,7 +35,7 @@ function Footer({ content }) {
 
   return (
     <footer className="retac-footer mx-4 mb-5 flex flex-col items-center gap-4 rounded-3xl border border-line bg-surface px-3 py-5 text-center text-ink-700 sm:mx-6 sm:px-6 lg:mx-8">
-      <img src="/logo.png" alt="RETAC El Arish Resort" className="w-24 dark:rounded-lg dark:bg-white dark:p-1" />
+      <img src="/logo.png" alt="RETAC El Arish Resort" className="w-24 retac-logo" />
       <ul aria-label={t('footer.shortcuts')} className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-6 sm:gap-3">
         {NAV_ITEMS.map(({ to, key, icon: Icon }) => (
           <li key={to}>

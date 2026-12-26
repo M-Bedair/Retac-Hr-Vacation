@@ -15,7 +15,7 @@ import LanguageToggle from '../components/LanguageToggle'
 
 export default function Login() {
   const { signIn, user } = useApp()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const from = useLocation().state?.from
   const destination = typeof from === 'string' && /^\/(dashboard|employees|leaves|calendar|reports|settings)\/?([?#]|$)/.test(from)
     ? from
@@ -48,7 +48,7 @@ export default function Login() {
     }
   }
 
-  const greeting = "Welcome Back"
+  const greeting = locale === "ar" ? "مرحبًا بعودتك" : "Welcome Back"
 
   return (
     <main className="login-page relative isolate bg-white dark:bg-canvas">
@@ -62,14 +62,14 @@ export default function Login() {
           <img
             src="/logo.png"
             alt="RETAC El Arish Resort"
-            className="mb-5 lg:mb-10 h-auto w-28 object-contain lg:w-64 dark:rounded-xl dark:bg-white dark:p-2 "
+            className="mb-5 lg:mb-10 h-auto w-28 object-contain lg:w-64 retac-logo"
           />
 
           <div className='text-center'>
-            <h1 lang="en" dir="ltr" aria-label={greeting} className="login-greeting text-3xl lg:text-4xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900 lg:text-5xl">
-              {Array.from(greeting, (letter, index) => (
+            <h1 lang={locale} dir="auto" aria-label={greeting} className="login-greeting text-3xl lg:text-4xl font-extrabold tracking-tight text-[#102A4C] dark:text-ink-900 lg:text-5xl">
+              {Array.from(locale==="ar" ? greeting.split(" ") : greeting, (letter, index) => (
                 <span key={index} aria-hidden="true" style={{ animationDelay: `${index * 80}ms` }}>
-                  {letter === ' ' ? '\u00a0' : letter}
+                  {locale==="ar" ? " "+letter+" " : letter === ' ' ? '\u00a0' : letter}
                 </span>
               ))}
             </h1>
@@ -158,3 +158,4 @@ function PasswordIcon() {
     </svg>
   )
 }
+import './InsetLogin.css'

@@ -96,6 +96,10 @@ export const localRepository = {
     commit({ ...state, credits: [...credits, { ...credit, id, createdBy: readSession().uid, createdAt: new Date().toISOString() }] })
   },
 
+  async updateLeave(id,data) { commit({...state,leaves:state.leaves.map(l=>l.id===id?{...l,...data}:l)}) },
+  async savePolicy(id,data) { commit({...state,policies:[...(state.policies||[]).filter(p=>p.id!==id),{id,...data}]}) },
+  async linkAccount(id,data) { commit({...state,accounts:[...(state.accounts||[]).filter(a=>a.id!==id),{id,...data}]}) },
+  async revokeAccount(id) { commit({...state,accounts:state.accounts.filter(a=>a.id!==id)}) },
   async addLeave(leave) {
     const record = { ...leave, id: uid('lv'), createdAt: new Date().toISOString() }
     commit({ ...state, leaves: [...state.leaves, record] })

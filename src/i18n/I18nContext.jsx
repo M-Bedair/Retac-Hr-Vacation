@@ -1,3 +1,4 @@
+import {digits,localTemplate} from './format'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { dictionaries } from './translations'
 
@@ -41,7 +42,7 @@ export function I18nProvider({ children }) {
   const t = useCallback(
     (key, vars) => {
       const raw = lookup(dictionaries[locale], key) ?? lookup(dictionaries.en, key) ?? key
-      return interpolate(raw, vars)
+      return interpolate(localTemplate(raw,vars,locale),Object.fromEntries(Object.entries(vars||{}).map(([k,v])=>[k,v!=null&&/^-?[0-9]+([.][0-9]+)?$/.test(String(v))?digits(v,locale):v])))
     },
     [locale],
   )
@@ -56,6 +57,7 @@ export function I18nProvider({ children }) {
       setLocale,
       toggleLocale,
       t,
+      num:v=>digits(v,locale),
       isRtl: locale === 'ar',
     }),
     [locale, toggleLocale, t],

@@ -1,13 +1,13 @@
 import {
-  addDoc,
+  query, where, orderBy, limit,
   collection,
-  deleteDoc,
+
   deleteField,
   doc,
   onSnapshot,
-  setDoc,
+
   serverTimestamp,
-  updateDoc,
+
 } from 'firebase/firestore'
 import {
   browserLocalPersistence,
@@ -20,7 +20,11 @@ import {
 import { auth, db } from '../lib/firebase'
 import { DEFAULT_SETTINGS } from '../lib/leaveRules'
 
-const COLLECTIONS = ['employees', 'leaves', 'departments', 'roles', 'credits']
+const COLLECTIONS = ['employees', 'leaves', 'departments', 'roles', 'credits','accounts','audit','policies']
+import { auditedWrite } from './auditedWrite'
+const write = (name,id,action,data) => auditedWrite(db,auth.currentUser.uid,id ? doc(db,name,id) : doc(collection(db,name)),action,data)
+const empty = () => ({employees:[],leaves:[],roles:[],departments:[],settings:DEFAULT_SETTINGS})
+
 
 // Firestore data layer. Same shape as the demo repository so the UI does not change.
 export const firestoreRepository = {
@@ -31,6 +35,35 @@ export const firestoreRepository = {
   },
 
   subscribe(listener) {
+    let stop = () => {}
+    const fail = () => {
+      stop()
+      listener({...empty(),failed:true})
+    }
+    const unsubscribe = onSnapshot(doc(db,'accounts',auth.currentUser.uid), snap => {
+      stop()
+      listener({...empty(),loading:true})
+      if (!snap.exists()) {
+        stop = this.subscribeAdmin(listener)
+        return
+      }
+      const {employeeId,role} = snap.data()
+      const view = {...empty(),restricted:true,role}
+      const stops = [onSnapshot(doc(db,'employees',employeeId), employee => {
+        if (!employee.exists()) return fail()
+        view.employees = [{...employee.data(),id:employee.id}]
+        listener({...view})
+      },fail)]
+      if (role === 'history') stops.push(onSnapshot(query(collection(db,'leaves'),where('employeeId','==',employeeId)), rows => {
+        view.leaves = rows.docs.map(d=>({...d.data(),id:d.id}))
+        if (view.employees.length) listener({...view})
+      },fail))
+      stop = () => stops.forEach(fn => fn())
+    },fail)
+    return () => { unsubscribe(); stop() }
+  },
+
+  subscribeAdmin(listener) {
     const state = {
       employees: [],
       leaves: [],
@@ -43,7 +76,8 @@ export const firestoreRepository = {
     const fail = () => {
       if (!active) return
       active = false
-      listener({ ...state, failed: true, loading: false })
+      this._state = null
+      listener({ ...empty(), failed: true, loading: false })
     }
     const push = (name) => {
       if (!active) return
@@ -53,7 +87,7 @@ export const firestoreRepository = {
     }
     const unsubscribers = COLLECTIONS.map((name) =>
       onSnapshot(
-        collection(db, name),
+        name === 'audit' ? query(collection(db,name),orderBy('at','desc'),limit(100)) : collection(db, name),
         (snapshot) => {
           state[name] = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }))
           push(name)
@@ -65,6 +99,7 @@ export const firestoreRepository = {
       onSnapshot(
         doc(db, 'settings', 'app'),
         (snapshot) => {
+          state.hasSettings = snapshot.exists()
           state.settings = { ...DEFAULT_SETTINGS, ...(snapshot.data() || {}) }
           push('settings')
         },
@@ -78,61 +113,35 @@ export const firestoreRepository = {
     }
   },
 
-  async addEmployee(employee) {
-    const ref = await addDoc(collection(db, 'employees'), employee)
-    return { ...employee, id: ref.id }
-  },
-
-  async updateEmployee(id, patch) {
+  addEmployee(data) { return write('employees',null,'create',data) },
+  updateEmployee(id, patch) {
     const updates = { ...patch }
-    for (const key of ['annualLeaveEntitlement', 'weeklyRestEntitlement']) {
+    for (const key of ['annualLeaveEntitlement','weeklyRestEntitlement']) {
       if (patch[key] === null) updates[key] = deleteField()
     }
-    await updateDoc(doc(db, 'employees', id), updates)
+    return write('employees',id,'update',updates)
   },
-
-  async deleteEmployee(id) {
-    await deleteDoc(doc(db, 'employees', id))
-  },
-
-  async addCredit(credit) {
-    // Create-only rules prevent a concurrent second award for this employee and date.
-    const id = credit.employeeId + '_' + credit.workDate
-    await setDoc(doc(db, 'credits', id), {
-      ...credit, createdAt: serverTimestamp(), createdBy: auth.currentUser.uid,
+  deleteEmployee(id) { return write('employees',id,'delete') },
+  addCredit(credit) {
+    return write('credits',credit.employeeId+'_'+credit.workDate,'create',{
+      ...credit, createdAt:serverTimestamp(), createdBy:auth.currentUser.uid,
     })
   },
-
-  async addLeave(leave) {
-    const ref = await addDoc(collection(db, 'leaves'), { ...leave, createdAt: new Date().toISOString() })
-    return { ...leave, id: ref.id }
+  addLeave(data) { return write('leaves',null,'create',{...data,createdAt:new Date().toISOString()}) },
+  updateLeave(id,data) { return write('leaves',id,'update',data) },
+  deleteLeave(id) { return write('leaves',id,'delete') },
+  addDepartment(data) { return write('departments',null,'create',data) },
+  deleteDepartment(id) { return write('departments',id,'delete') },
+  addRole(data) { return write('roles',null,'create',data) },
+  deleteRole(id) { return write('roles',id,'delete') },
+  updateSettings(data) { return write('settings','app',this._state.hasSettings ? 'update':'create',data) },
+  savePolicy(year,data) {
+    return write('policies',year,this._state.policies.some(p=>p.id===year)?'update':'create',data)
   },
-
-  async deleteLeave(id) {
-    await deleteDoc(doc(db, 'leaves', id))
+  linkAccount(id,data) {
+    return write('accounts',id,this._state.accounts.some(a=>a.id===id)?'update':'create',data)
   },
-
-  async addDepartment(department) {
-    const ref = await addDoc(collection(db, 'departments'), department)
-    return { ...department, id: ref.id }
-  },
-
-  async deleteDepartment(id) {
-    await deleteDoc(doc(db, 'departments', id))
-  },
-
-  async addRole(role) {
-    const ref = await addDoc(collection(db, 'roles'), role)
-    return { ...role, id: ref.id }
-  },
-
-  async deleteRole(id) {
-    await deleteDoc(doc(db, 'roles', id))
-  },
-
-  async updateSettings(patch) {
-    await setDoc(doc(db, 'settings', 'app'), patch, { merge: true })
-  },
+  revokeAccount(id) { return write('accounts',id,'delete') },
 
   async resetDemoData() {
     throw new Error('Reset is only available on the demo data set.')

@@ -7,7 +7,7 @@
   :root {
     color-scheme: light;
 
-    --canvas: 246 247 251;
+    --canvas: 243 245 249;
     --surface: 255 255 255;
     --line: 237 239 246;
     --scrim: 23 26 38;
@@ -417,3 +417,29 @@ html[dir="rtl"] :is(h1, h2, h3, .label) { letter-spacing: normal; line-height: 1
   .retac-footer a:is(:hover, :focus-visible) { transform: translateY(-3px); }
   .retac-footer a:is(:hover, :focus-visible) svg { transform: scale(1.08); }
 }
+.dark .retac-logo {filter: contrast(.44) brightness(1.75) saturate(1.4)}
+.workspace-head {background:rgb(var(--surface));border-bottom:1px solid rgb(var(--line));position:relative;z-index:15;padding-block:.6rem}
+:root:not(.dark) main .card {border:1px solid #dfe5ef;box-shadow:0 5px 18px #12234809}
+@media(max-width:1023px) {
+ .workspace-head .hr-search,.workspace-head .hr-search input {width:100%;max-width:none}
+ .workspace-head h1 {font-size:14px}
+}
+.dark .delete-trigger {background:#202433; border:1px solid #a9b2c7}
+.dark .delete-trigger svg path {fill:#fff}
+.dark .delete-trigger:enabled:is(:hover,:focus-visible) {background:#bc243e}
+@media(max-width:1130px){
+ .responsive-log {display:block;min-width:0!important;width:100%}
+ .responsive-log :is(thead,tbody) {display:block}
+ .responsive-log thead tr {display:flex;flex-wrap:wrap;align-items:center;padding:6px;gap:4px}
+ .responsive-log th {padding:5px;white-space:normal}
+ .responsive-log th:empty {display:none}
+ .responsive-log:not(:has(th button,th input)) thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .responsive-log tbody {padding:10px}
+ .responsive-log tbody tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:10px;border:1px solid rgb(var(--line));border-radius:14px;margin-bottom:12px;background:rgb(var(--canvas))}
+ .responsive-log tbody td {padding:0;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .responsive-log td[data-field]::before {display:block;content:attr(data-field);font-size:11px;color:rgb(var(--ink-500));font-weight:600;margin-block-end:3px}
+ .responsive-log td:first-child,.responsive-log td:has(.delete-slot),.responsive-log td:has(button),.responsive-log td[colspan],.responsive-log td:has(.rounded-full) {grid-column:1/-1}
+ .responsive-log td:has(.delete-slot){display:flex;align-items:center;justify-content:space-between}
+ .responsive-log td .truncate {white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:1023px){.workspace-head .hr-search {margin-inline:auto;width:calc(100% - 24px)}}

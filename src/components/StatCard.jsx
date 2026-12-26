@@ -1,5 +1,8 @@
+import {useI18n} from '../i18n/I18nContext'
+import { digits } from '../i18n/format'
 import GlareCard from './GlareCard'
 export default function StatCard({ icon: Icon, label, value, hint, tone = 'up', accent = 'brand' }) {
+  const {locale}=useI18n()
   const accents = {
     brand: 'bg-brand-50 text-accent',
     green: 'bg-success-soft text-success',
@@ -20,7 +23,7 @@ export default function StatCard({ icon: Icon, label, value, hint, tone = 'up', 
         </span>
         <span className="text-xs font-semibold text-ink-400">{label}</span>
       </div>
-      <div className="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-ink-900">{value}</div>
+      <div className="mt-3 text-[26px] font-extrabold leading-none tracking-tight text-ink-900">{digits(value,locale)}</div>
       {hint ? (
         <div className="mt-3 flex items-center gap-1.5">
           <span className={`chip ${tones[tone]}`}>{hint}</span>

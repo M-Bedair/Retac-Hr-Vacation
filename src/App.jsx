@@ -1,3 +1,4 @@
+import {PersonalView} from './components/AdminPanels'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import Login from './pages/Login'
@@ -13,7 +14,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Employees = lazy(() => import('./pages/Employees'))
 
 function Protected({ children }) {
-  const { user, authReady, loading, failed, signOut } = useApp()
+  const { user, authReady, restricted, loading, failed, signOut } = useApp()
   const { t } = useI18n()
   const location = useLocation()
   // Restore a protected entry URL only for a fresh session, never after sign-out.
@@ -37,10 +38,14 @@ function Protected({ children }) {
       <button className="btn-ghost" onClick={signOut}>{t('nav.signOut')}</button>
     </main>
   )
+  if(restricted) return <PersonalView/>
   return <Suspense fallback={<p role="status">{t('loadingWorkspace')}</p>}>{children}</Suspense>
 }
 
 export default function App() {
+  const {mode}=useApp()
+  const {t}=useI18n()
+  if(mode==="unavailable") return <main className="grid min-h-screen place-content-center gap-4"><p role="alert">{t("readFailed")}</p><button className="btn-primary" onClick={()=>location.reload()}>{t("retry")}</button></main>
   return (
     <Routes>
       <Route path="/login" element={<Login />} />

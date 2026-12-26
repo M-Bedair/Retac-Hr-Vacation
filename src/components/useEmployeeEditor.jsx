@@ -1,3 +1,6 @@
+import { departmentName } from '../i18n/format'
+import NumberField from '../components/NumberField'
+import DateField from '../components/DateField'
 import { useState, useEffect, useRef } from 'react'
 import { Save, UserPlus } from 'lucide-react'
 import MagneticAction from './MagneticAction'
@@ -26,7 +29,7 @@ export default function useEmployeeEditor(onSaved, onCancel) {
   const [employeeForm, setEmployeeForm] = useState(emptyForm)
   const editing = Boolean(employeeForm.id)
   const defaults = {
-    annualLeaveEntitlement: annualEntitlement({ joinDate: employeeForm.joinDate }),
+    annualLeaveEntitlement: annualEntitlement({ joinDate: employeeForm.joinDate },undefined,settings),
     weeklyRestEntitlement: weeklyRest,
   }
   const allowanceKeys = Object.keys(defaults)
@@ -110,7 +113,7 @@ export default function useEmployeeEditor(onSaved, onCancel) {
           )}
           {departments.map((department) => (
             <option key={department.id} value={department.id}>
-              {department.name}
+              {departmentName(department.name)}
             </option>
           ))}
         </select>
@@ -121,13 +124,13 @@ export default function useEmployeeEditor(onSaved, onCancel) {
       </div>
       <div>
         <label className="label">{t('settings.joinDate')}</label>
-        <input aria-label={t('settings.joinDate')} type="date" required min="1000-01-01" max="9999-12-31" value={employeeForm.joinDate} onChange={(event) => setEmployeeForm({ ...employeeForm, joinDate: event.target.value })} className="input" />
+        <DateField aria-label={t('settings.joinDate')}  required min="1000-01-01" max="9999-12-31" value={employeeForm.joinDate} onChange={(event) => setEmployeeForm({ ...employeeForm, joinDate: event.target.value })} className="input" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         {allowanceKeys.map((key) => (
           <div key={key}>
             <label className="label" htmlFor={key}>{t(`settings.${key}`)}</label>
-            <input id={key} type="number" inputMode="numeric" required min={0} max={MAX_ENTITLEMENT}
+            <NumberField id={key}  inputMode="numeric" required min={0} max={MAX_ENTITLEMENT}
               step={1} className="input" value={valueFor(key)}
               onChange={(event) => setEmployeeForm({ ...employeeForm, [key]: event.target.value })} />
             <button type="button" disabled={employeeForm[key] == null}

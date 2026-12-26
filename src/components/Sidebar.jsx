@@ -18,7 +18,7 @@ export const NAV_ITEMS = [
 function Logo() {
   return (
     <div className="flex items-center justify-center lg:h-20">
-      <img src='/logo.png' alt='logo-retac' className="rail-logo w-36 h-auto shrink-0 dark:rounded-xl dark:bg-white dark:p-1" />
+      <img src='/logo.png' alt="RETAC El Arish Resort" className="rail-logo w-36 h-auto shrink-0 retac-logo" />
     </div>
   )
 }
@@ -114,9 +114,9 @@ export default function Sidebar({ open, onClose }) {
 
         <div className="mt-auto pt-6">
           <div className="flex items-center gap-2.5 rounded-xl border border-line px-2.5 py-2 lg:px-1">
-            <Avatar name={'Administrator'} size={34} />
+            <Avatar name={t('administrator')} size={34} />
             <div className="rail-label min-w-0 flex-1">
-              <p className="truncate text-[13px] font-bold text-ink-900">{'Administrator'}</p>
+              <p className="truncate text-[13px] font-bold text-ink-900">{t('administrator')}</p>
 
             </div>
           </div>

@@ -25,7 +25,7 @@ export default function HolidayCalendar() {
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' })
   return (
     <Card className="xl:col-span-2">
-      <CardHeader title={ar ? 'العطلات الرسمية في مصر · 2027' : 'Egypt public holidays · 2027'}
+      <CardHeader title={ar ? 'العطلات الرسمية في مصر · ٢٠٢٧' : 'Egypt public holidays · 2027'}
         subtitle={ar ? 'تواريخ المناسبات فقط. * تقدير فلكي لأول يوم. الإجازات الفعلية بقرار رسمي.' : 'Observances only. * Estimated first day. Actual days off await official decisions.'} />
       <div className="max-h-80 overflow-auto" tabIndex={0}>
         <table className="w-full text-start text-xs">

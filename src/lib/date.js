@@ -1,3 +1,4 @@
+import { digits } from '../i18n/format.js'
 const MONTHS = {
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
@@ -53,9 +54,7 @@ export function daysInclusive(fromISO, toISO) {
 export function formatDate(iso, opts = {}) {
   const d = parseDate(iso)
   if (!d) return ''
-  const { locale = 'en', ...rest } = opts
-  const tag = locale === 'ar' ? 'ar-EG' : 'en-GB'
-  return d.toLocaleDateString(tag, { day: '2-digit', month: 'short', year: 'numeric', ...rest })
+  return digits(iso.split('-').reverse().join('/'),opts.locale)
 }
 
 export function formatShort(iso, locale = 'en') {

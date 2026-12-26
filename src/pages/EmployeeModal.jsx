@@ -1,3 +1,4 @@
+import { digits } from '../i18n/format'
 import GlareCard from '../components/GlareCard'
 import { useMemo, useRef, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -11,6 +12,7 @@ import { addMonths, daysInWindow, formatDate, isoOf, monthLabel, startOfMonth } 
 import { useI18n } from '../i18n/I18nContext'
 
 function Tile({ label, value, tone = 'default' }) {
+  const {locale}=useI18n()
   const tones = {
     default: 'text-ink-900',
     good: 'text-success',
@@ -19,7 +21,7 @@ function Tile({ label, value, tone = 'default' }) {
   return (
     <GlareCard className="rounded-xl border border-line px-4 py-3">
       <p className="text-[11px] font-semibold text-ink-400">{label}</p>
-      <p className={`mt-1 text-[19px] font-extrabold leading-none ${tones[tone]}`}>{value}</p>
+      <p className={`mt-1 text-[19px] font-extrabold leading-none ${tones[tone]}`}>{digits(value,locale)}</p>
     </GlareCard>
   )
 }
@@ -142,7 +144,7 @@ export default function EmployeeModal({ employee, open, onClose, leaves, setting
                 </td>
                 <td className="px-4 py-2.5 text-ink-700">{formatDate(leave.from, { locale })}</td>
                 <td className="px-4 py-2.5 text-ink-700">{formatDate(leave.to, { locale })}</td>
-                <td className="px-4 py-2.5 font-semibold text-ink-900">{leave.days}</td>
+                <td className="px-4 py-2.5 font-semibold text-ink-900">{digits(leave.days,locale)}</td>
                 <td className="px-4 py-2.5 text-ink-400">{leave.note || '—'}</td>
               </tr>
             ))}

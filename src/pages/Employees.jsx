@@ -1,3 +1,4 @@
+import { digits, departmentName } from '../i18n/format'
 import Modal from '../components/Modal'
 import useEmployeeEditor from '../components/useEmployeeEditor'
 import { SectionHeading, SectionSearch } from '../components/SectionHeading'
@@ -98,7 +99,7 @@ export default function Employees() {
       <Card padded={false}>
         <div className="px-5 pt-4">
           <SectionHeading title={<>{t('employees.tableTitle')} <span aria-live="polite" className="text-sm font-medium text-accent">
-              {checked.size ? t('employees.selectedCount', { count: checked.size }) : '(' + filtered.length + ')'}
+              {checked.size ? t('employees.selectedCount', { count: checked.size }) : '(' + digits(filtered.length,locale) + ')'}
             </span></>} subtitle={t('employees.tableSub')}>
             <div className="min-[561px]:min-w-[250px]">
               <SectionSearch label={t('employees.searchPlaceholder')} value={query} onChange={value => { setQuery(value); setPage(0) }} />
@@ -112,7 +113,7 @@ export default function Employees() {
               <option value="all">{t('employees.allDepartments')}</option>
               {departments.map((name) => (
                 <option key={name} value={name}>
-                  {name}
+                  {departmentName(name)}
                 </option>
               ))}
             </select>
@@ -123,7 +124,7 @@ export default function Employees() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1040px] text-start text-sm">
+          <table className="responsive-log w-full min-w-[1040px] text-start text-sm">
             <thead className="bg-canvas text-[11px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">
               <tr>
                 <th className="ps-4">
@@ -166,7 +167,7 @@ export default function Employees() {
                         aria-label={t('employees.selectOne', { name: employee.name + ' ' + employee.code })}
                         checked={checked.has(employee.id)} onChange={e => toggle([employee.id], e.target.checked)} />
                     </td>
-                    <td className="px-5 py-3">
+                    <td data-field={t('employees.colEmployee')} className="px-5 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={employee.name} size={34} />
                         <div>
@@ -175,23 +176,23 @@ export default function Employees() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3 text-[13px] text-ink-500">{employee.department}</td>
-                    <td className="px-5 py-3 text-[13px] text-ink-500">{t('employees.years', { count: serviceYears(employee.joinDate) })}</td>
-                    <td className="px-5 py-3 text-[13px] font-semibold text-ink-700">
-                      {balance.annualEntitlement} {t('d')}
+                    <td data-field={t('employees.colDepartment')} className="px-5 py-3 text-[13px] text-ink-500">{departmentName(employee.department)}</td>
+                    <td data-field={t('employees.colService')} className="px-5 py-3 text-[13px] text-ink-500">{t('employees.years', { count: serviceYears(employee.joinDate) })}</td>
+                    <td data-field={t('employees.colAnnual')} className="px-5 py-3 text-[13px] font-semibold text-ink-700">
+                      {digits(balance.annualEntitlement,locale)} {t('d')}
                     </td>
-                    <td className="px-5 py-3 text-[13px] font-semibold text-ink-700">
-                      {balance.deducted} {t('d')}
+                    <td data-field={t('employees.colUsed')} className="px-5 py-3 text-[13px] font-semibold text-ink-700">
+                      {digits(balance.deducted,locale)} {t('d')}
                     </td>
-                    <td className="px-5 py-3">
+                    <td data-field={t('employees.colRemaining')} className="px-5 py-3">
                       <span className={`chip ${negative ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success'}`}>
-                        {balance.remaining} {t('d')}
+                        {digits(balance.remaining,locale)} {t('d')}
                       </span>
                     </td>
-                    <td className="px-5 py-3 text-[13px] font-semibold text-ink-700">
-                      {balance.yearlyTotal} {t('d')}
+                    <td data-field={t('employees.colTotalYear')} className="px-5 py-3 text-[13px] font-semibold text-ink-700">
+                      {digits(balance.yearlyTotal,locale)} {t('d')}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-field={t('employees.leaveStatus')} className="px-4 py-3">
                       <span className={`chip whitespace-nowrap ${away ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success'}`}>
                         <span className="h-1.5 w-1.5 rounded-full bg-current" />
                         {t(away ? 'employees.away' : 'employees.notAway')}
@@ -222,7 +223,7 @@ export default function Employees() {
               <button key={index} type="button" aria-current={index === current ? 'page' : undefined}
                 onClick={() => setPage(index)}
                 className="h-9 min-w-9 rounded-lg border border-line px-2 aria-[current=page]:bg-brand-600 aria-[current=page]:text-white">
-                {index + 1}
+                {digits(index+1,locale)}
               </button>
             ))}
             <button type="button" aria-label={t('employees.next')} disabled={current + 1 >= pages}

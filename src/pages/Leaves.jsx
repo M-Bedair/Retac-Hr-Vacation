@@ -1,3 +1,5 @@
+import { digits, departmentName, quantity } from '../i18n/format'
+import DateField from '../components/DateField'
 import CreditForm from '../components/CreditForm'
 import Modal from '../components/Modal'
 import { SectionHeading, SectionSearch } from '../components/SectionHeading'
@@ -79,7 +81,7 @@ function EmployeeSelect({ employees, value, onChange }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-semibold text-ink-900">{employee.name}</span>
                     <span className="block truncate text-[11px] text-ink-400">
-                      {employee.code} · {employee.department}
+                      {employee.code} · {departmentName(employee.department)}
                     </span>
                   </span>
                   {employee.id === value ? <Check size={14} className="text-accent" /> : null}
@@ -144,9 +146,10 @@ function LeaveTypePicker({ value, onChange }) {
 }
 
 export default function Leaves() {
-  const { employees, leaves, settings, addLeave, deleteLeave } = useApp()
+  const { employees, leaves, settings, addLeave, updateLeave, deleteLeave } = useApp()
   const { t, locale } = useI18n()
   const { theme } = useTheme()
+  const [editId,edit]=useState(null)
   const [dialog, setDialog] = useState('')
   const [note, setNote] = useState('')
   const saving = useRef(false)
@@ -164,7 +167,8 @@ export default function Leaves() {
   const selected = employees.find((employee) => employee.id === employeeId)
   const days = daysInclusive(from, to)
   const year = days ? Number(to.slice(0, 4)) : new Date().getFullYear()
-  const balance = selected ? computeBalance(selected, leaves, settings, year) : null
+  const others=editId?leaves.filter(l=>l.id!==editId):leaves
+  const balance = selected ? computeBalance(selected, others, settings, year) : null
   const debit = debitsAnnual(type, settings) ? daysInYear(from, to, year) : 0
   const remainingAfter = balance ? balance.remaining - debit : null
 
@@ -201,7 +205,7 @@ export default function Leaves() {
     saving.current = true
     setBusy(true)
     try {
-      await addLeave({
+      await (editId ? data=>updateLeave(editId,data) : addLeave)({
         employeeId: selected.id,
         employeeCode: selected.code,
         employeeName: selected.name,
@@ -212,7 +216,7 @@ export default function Leaves() {
         days, note: note.trim(),
       })
       setFlash(
-        t('leaves.flash', {
+        editId?(ar?'تم تعديل الإجازة':'Leave updated'):t('leaves.flash', {
           days,
           unit: days === 1 ? t('day') : t('days'),
           name: selected.name,
@@ -238,17 +242,17 @@ export default function Leaves() {
           setFlash(ar ? 'تمت إضافة الرصيد التعويضي' : 'Compensatory leave credited')
         }} />
       </Modal>
-      <Modal open={dialog === 'leave'} title={t('leaves.addTitle')} subtitle={t('leaves.addSub')} onClose={close}>
+      <Modal open={dialog === 'leave'} title={editId?(ar?'تعديل الإجازة':'Edit leave'):t('leaves.addTitle')} subtitle={t('leaves.addSub')} onClose={close}>
         <form onSubmit={submit} className="space-y-4">
           <EmployeeSelect employees={employees} value={employeeId} onChange={setEmployeeId} />
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div className="min-w-0">
               <label className="label">{t('leaves.from')}</label>
-              <input aria-label={t('leaves.from')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="input h-[42px]" />
+              <DateField aria-label={t('leaves.from')}  value={from} onChange={(event) => setFrom(event.target.value)} className="input h-[42px]" />
             </div>
             <div className="min-w-0">
               <label className="label">{t('leaves.to')}</label>
-              <input aria-label={t('leaves.to')} type="date" value={to} onChange={(event) => setTo(event.target.value)} className="input h-[42px]" />
+              <DateField aria-label={t('leaves.to')}  value={to} onChange={(event) => setTo(event.target.value)} className="input h-[42px]" />
             </div>
             <div className="min-w-0">
               <label className="label">{t('leaves.leaveType')}</label>
@@ -261,21 +265,21 @@ export default function Leaves() {
               <span>
                 {t('leaves.length')}{' '}
                 <span className="text-ink-900">
-                  {days || 0} {days === 1 ? t('day') : t('days')}
+                  {ar?quantity(days||0):days+' '+t(days===1?'day':'days')}
                 </span>
               </span>
               {balance ? (
                 <>
                   <span>
-                    {t('leaves.currentBalance')} ({year}){' '}
+                    {t('leaves.currentBalance')} ({digits(year,locale)}){' '}
                     <span className="text-ink-900">
-                      {balance.remaining} {t('d')}
+                      {digits(balance.remaining,locale)} {t('d')}
                     </span>
                   </span>
                   <span>
                     {t('leaves.afterLeave')}{' '}
                     <span className={remainingAfter < 0 ? 'text-danger' : 'text-success'}>
-                      {remainingAfter} {t('d')}
+                      {digits(remainingAfter,locale)} {t('d')}
                     </span>
                   </span>
                 </>
@@ -287,7 +291,7 @@ export default function Leaves() {
 
           </div>
 
-          {selected && days > 0 && leaves.some(l => l.employeeId === selected.id && l.from <= to && l.to >= from) &&
+          {selected && days > 0 && others.some(l => l.employeeId === selected.id && l.from <= to && l.to >= from) &&
             <p role="status" className="text-sm text-danger">{ar ? 'الفترة تتداخل مع إجازة مسجلة. راجع التواريخ قبل الحفظ.' : 'These dates overlap an existing leave. Check the dates before saving.'}</p>}
           <label className="block text-sm">{t('leaves.note')}
             <textarea className="input" value={note} maxLength={1000} onChange={e => setNote(e.target.value)} />
@@ -295,7 +299,7 @@ export default function Leaves() {
           {error && <p role="alert" className="text-danger">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <MagneticAction starBorder type="submit" disabled={busy} className="btn-primary">
-              {busy ? t('leaves.saving') : t('leaves.add')}
+              {busy ? t('leaves.saving') : editId?(ar?'حفظ':'Save'):t('leaves.add')}
             </MagneticAction>
             <button type="button" className="btn-ghost" disabled={busy} onClick={close}>{t('settings.cancel')}</button>
           </div>
@@ -315,7 +319,7 @@ export default function Leaves() {
               setError(''); setFlash(''); setDialog('credit')
             }}>{creditTitle}</button>
             <MagneticAction starBorder type="button" className="btn-primary" onClick={() => {
-              setEmployeeId(''); setType('annual'); setFrom(todayISO()); setTo(todayISO())
+              edit(null); setEmployeeId(''); setType('annual'); setFrom(todayISO()); setTo(todayISO())
               setNote(''); setError(''); setFlash(''); setDialog('leave')
             }}><CalendarPlus size={16} />{t('leaves.addTitle')}</MagneticAction>
           </div>
@@ -332,7 +336,7 @@ export default function Leaves() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-start text-sm">
+          <table className="responsive-log w-full min-w-[900px] text-start text-sm">
             <thead className="bg-canvas text-[11px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">
               <tr>
                 <th className="px-5 py-3 font-semibold">{t('leaves.colEmployee')}</th>
@@ -348,7 +352,7 @@ export default function Leaves() {
             <tbody>
               {rows.map((leave) => (
                 <tr key={leave.id} className="border-t border-line">
-                  <td className="px-5 py-3">
+                  <td data-field={t('leaves.colEmployee')} className="px-5 py-3">
                     <div className="flex items-center gap-2.5">
                       <Avatar name={leave.employeeName} size={30} />
                       <div>
@@ -357,23 +361,28 @@ export default function Leaves() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-5 py-3">
+                  <td data-field={t('leaves.colType')} className="px-5 py-3">
                     <LeaveBadge type={leave.type} />
                   </td>
-                  <td className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.from, { locale })}</td>
-                  <td className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.to, { locale })}</td>
-                  <td className="px-5 py-3 text-[13px] font-semibold text-ink-900">{leave.days}</td>
-                  <td className="px-5 py-3">
+                  <td data-field={t('leaves.colFrom')} className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.from, { locale })}</td>
+                  <td data-field={t('leaves.colTo')} className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.to, { locale })}</td>
+                  <td data-field={t('leaves.colDays')} className="px-5 py-3 text-[13px] font-semibold text-ink-900">{digits(leave.days,locale)}</td>
+                  <td data-field={t('leaves.colBalanceAfter')} className="px-5 py-3">
                     {leave.type === 'official' ? (
                       <span className="text-[12px] font-semibold text-ink-400">{t('leaves.notDeducted')}</span>
                     ) : (
                       <span className={`chip ${leave.balanceAfter < 0 ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success'}`}>
-                        {leave.balanceAfter} {t('d')} ({leave.year})
+                        {digits(leave.balanceAfter,locale)} {t('d')} ({digits(leave.year,locale)})
                       </span>
                     )}
                   </td>
-                  <td className="px-5 py-3 text-[12px] text-ink-400">{leave.note || '—'}</td>
+                  <td data-field={t('leaves.colNote')} className="px-5 py-3 text-[12px] text-ink-400">{leave.note || '—'}</td>
                   <td className="px-5 py-3 text-end">
+                    <button className="btn-ghost" type="button" onClick={()=>{
+                      edit(leave.id);setEmployeeId(leave.employeeId);setType(leave.type)
+                      setFrom(leave.from);setTo(leave.to);setNote(leave.note||'')
+                      setError('');setFlash('');setDialog('leave')
+                    }}>{ar?'تعديل':'Edit'}</button>
                     <DeleteAction
                       title={t('leaves.deleteLeave')}
                       item={[leave.employeeName, formatDate(leave.from, { locale }), formatDate(leave.to, { locale })].join(' · ')}
@@ -399,7 +408,7 @@ export default function Leaves() {
           <div key={c.id} className="flex flex-wrap gap-3 border-b border-line py-3 text-sm">
             <strong>{employees.find(e => e.id === c.employeeId)?.name || c.employeeId}</strong>
             <bdi>{c.workDate}</bdi><span className="break-all">{c.reason}</span>
-            <bdi dir="ltr">+{c.days} · {c.before} → {c.after}</bdi>
+            <bdi dir="ltr">+{digits(c.days,locale)} · {digits(c.before,locale)} → {digits(c.after,locale)}</bdi>
           </div>
         ))}
       </details>}

@@ -1,3 +1,6 @@
+import { digits, departmentName } from '../i18n/format'
+import NumberField from '../components/NumberField'
+import DateField from '../components/DateField'
 import GlareCard from '../components/GlareCard'
 import { useMemo, useState } from 'react'
 import { CheckCircle2, XCircle } from 'lucide-react'
@@ -44,7 +47,7 @@ export default function Reports() {
     ? ['السنة الكاملة','الأساسي','تعويضي','السنوي','الراحات','الإجمالي','المخصوم','المتبقي']
     : ['Full year','Base','Credit','Annual','Weekly rest','Total','Deducted','Remaining']
   const annualRows = years.map(b => [b.year,b.baseAnnual,b.credited,b.annualEntitlement,b.weeklyRest,b.yearlyTotal,b.deducted,b.remaining])
-  const records = matches.map(l => [t('leaveTypes.'+l.type), l.from < from ? from : l.from, l.to > to ? to : l.to,
+  const records = matches.map(l => [t('leaveTypes.'+l.type), formatDate(l.from < from ? from : l.from,{locale}), formatDate(l.to > to ? to : l.to,{locale}),
     l.daysInRange, debitsAnnual(l.type,settings) ? l.daysInRange : 0])
   const totals = [ar ? 'مجموع الفترة' : 'Period totals', '', '', totalDays + officialDays, records.reduce((sum,r) => sum + r[4],0)]
 
@@ -54,7 +57,7 @@ export default function Reports() {
     setFailed(false)
     try {
       const { downloadReport } = await import('../lib/reportFiles')
-      await downloadReport([[employee.name, employee.code], [from,to], annualLabels, ...annualRows,
+      await downloadReport([[employee.name, employee.code], [formatDate(from,{locale}),formatDate(to,{locale})], annualLabels, ...annualRows,
         ar ? ['النوع','من','إلى','الأيام','المخصوم'] : ['Type','From','To','Days','Deducted'], ...records, totals], ar, format)
     } catch {
       setFailed(true)
@@ -94,14 +97,14 @@ export default function Reports() {
           </div>
           <div>
             <label className="label">{t('reports.from')}</label>
-            <input aria-label={t('reports.from')} type="date" value={from} onChange={(event) => { setFrom(event.target.value); setYear('') }} className="input h-[42px]" />
+            <DateField aria-label={t('reports.from')}  value={from} onChange={(event) => { setFrom(event.target.value); setYear('') }} className="input h-[42px]" />
           </div>
           <div>
             <label className="label">{t('reports.to')}</label>
-            <input aria-label={t('reports.to')} type="date" value={to} onChange={(event) => { setTo(event.target.value); setYear('') }} className="input h-[42px]" />
+            <DateField aria-label={t('reports.to')}  value={to} onChange={(event) => { setTo(event.target.value); setYear('') }} className="input h-[42px]" />
           </div>
           <label><span className="label">{ar ? 'السنة الكاملة' : 'Full year'}</span>
-            <input className="input h-[42px]" type="number" min="1000" max="9999" value={year} onChange={e => {
+            <NumberField className="input h-[42px]"  min="1000" max="9999" value={year} onChange={e => {
                 const y = e.target.value
                 setYear(y)
                 if (/^[1-9]\d{3}$/.test(y)) {
@@ -115,11 +118,11 @@ export default function Reports() {
           <div className="mt-4 overflow-x-auto" tabIndex={0}>
             <table className="w-full whitespace-nowrap text-center text-xs">
               <thead><tr>{annualLabels.map(h => <th className="p-2" key={h}>{h}</th>)}</tr></thead>
-              <tbody>{annualRows.map(row => <tr key={row[0]}>{row.map((v,i) => <td className="p-2" key={i}>{v}</td>)}</tr>)}</tbody>
+              <tbody>{annualRows.map(row => <tr key={row[0]}>{row.map((v,i) => <td className="p-2" key={i}>{digits(v,locale)}</td>)}</tr>)}</tbody>
             </table>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <span className="text-sm max-sm:w-full">{ar ? 'المخصوم خلال الفترة' : 'Period deductions'} · {totals[4]}</span>
+            <span className="text-sm max-sm:w-full">{ar ? 'المخصوم خلال الفترة' : 'Period deductions'} · {digits(totals[4],locale)}</span>
             {['pdf','xlsx'].map(fmt => <button type="button" className="btn-primary" key={fmt} disabled={busy}
               onClick={() => download(fmt)}>{ar ? 'تحميل' : 'Download'} {fmt === 'pdf' ? 'PDF' : 'Excel'}</button>)}
             {failed && <span role="alert">{ar ? 'تعذر إنشاء التقرير' : 'Report generation failed'}</span>}
@@ -166,14 +169,14 @@ export default function Reports() {
             <div>
               <p className="text-[10px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">{annualLabels[7]} · {last}</p>
               <p className={`text-[17px] font-extrabold ${balance.remaining < 0 ? 'text-danger' : 'text-ink-900'}`}>
-                {balance.remaining} {t('d')}
+                {digits(balance.remaining,locale)} {t('d')}
               </p>
             </div>
             <div className="h-8 w-px bg-line" />
             <div>
               <p className="text-[10px] font-semibold text-ink-400 ltr:uppercase ltr:tracking-wide">{t('reports.entitlement')}</p>
               <p className="text-[17px] font-extrabold text-ink-900">
-                {balance.yearlyTotal} {t('d')}
+                {digits(balance.yearlyTotal,locale)} {t('d')}
               </p>
             </div>
           </GlareCard>
@@ -206,7 +209,7 @@ export default function Reports() {
                     </td>
                     <td className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.from < from ? from : leave.from, { locale })}</td>
                     <td className="px-5 py-3 text-[13px] text-ink-700">{formatDate(leave.to > to ? to : leave.to, { locale })}</td>
-                    <td className="px-5 py-3 text-[13px] font-bold text-ink-900">{leave.daysInRange}</td>
+                    <td className="px-5 py-3 text-[13px] font-bold text-ink-900">{digits(leave.daysInRange,locale)}</td>
                   </tr>
                 ))}
                 {matches.length === 0 ? (
@@ -232,10 +235,10 @@ export default function Reports() {
                 <Avatar name={item.name} size={30} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-semibold text-ink-900">{item.name}</p>
-                  <p className="text-[11px] text-ink-400">{item.department}</p>
+                  <p className="text-[11px] text-ink-400">{departmentName(item.department)}</p>
                 </div>
                 <span className="chip bg-brand-50 text-accent">
-                  {days} {t('d')}
+                  {digits(days,locale)} {t('d')}
                 </span>
               </div>
             ))}

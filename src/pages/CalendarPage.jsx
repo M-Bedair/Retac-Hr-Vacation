@@ -1,3 +1,4 @@
+import {digits} from '../i18n/format'
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
 import Card, { CardHeader } from '../components/Card'
@@ -59,7 +60,7 @@ export default function CalendarPage() {
         <Card className="xl:col-span-2" padded={false}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
             <div>
-              <h3 className="text-[15px] font-bold text-ink-900">{monthLabel(cursor.getFullYear(), cursor.getMonth(), locale)}</h3>
+              <h3 className="text-[15px] font-bold text-ink-900">{digits(monthLabel(cursor.getFullYear(), cursor.getMonth(), locale),locale)}</h3>
               <p className="mt-0.5 text-xs text-ink-400">{t('calendar.recordsTouch', { count: monthLeaves.length })}</p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -124,7 +125,7 @@ export default function CalendarPage() {
                       isToday ? 'bg-brand-600 text-white' : inMonth ? 'text-ink-700' : 'text-ink-300'
                     }`}
                   >
-                    {day.getDate()}
+                    {digits(day.getDate(),locale)}
                   </span>
                   <div className="mt-1 space-y-1">
                     {dayLeaves.slice(0, 2).map((leave) => {

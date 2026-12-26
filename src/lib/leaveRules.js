@@ -55,14 +55,19 @@ export function validEntitlement(value) {
   return Number.isInteger(value) && value >= 0 && value <= MAX_ENTITLEMENT
 }
 
-export function annualEntitlement(employee, refISO) {
-  if (validEntitlement(employee?.annualLeaveEntitlement)) return employee.annualLeaveEntitlement
-  return isSenior(employee, refISO) ? ANNUAL_SENIOR_DAYS : ANNUAL_BASE_DAYS
+export function policyFor(settings, year) {
+  return (settings?.policies||[]).filter(p=>Number(p.id)<=Number(year)).sort((a,b)=>Number(b.id)-Number(a.id))[0]
 }
 
-export function weeklyRestAllowance(settings = DEFAULT_SETTINGS, employee) {
+export function annualEntitlement(employee, refISO=todayISO(), settings) {
+  if (validEntitlement(employee?.annualLeaveEntitlement)) return employee.annualLeaveEntitlement
+  const policy=policyFor(settings,refISO.slice(0,4))
+  return isSenior(employee, refISO) ? policy?.senior ?? ANNUAL_SENIOR_DAYS : policy?.annual ?? ANNUAL_BASE_DAYS
+}
+
+export function weeklyRestAllowance(settings = DEFAULT_SETTINGS, employee, year=todayISO().slice(0,4)) {
   if (validEntitlement(employee?.weeklyRestEntitlement)) return employee.weeklyRestEntitlement
-  const rest = Number(settings.weeklyRestDays ?? WEEKLY_REST_DAYS)
+  const rest = Number(policyFor(settings,year)?.weekly ?? settings.weeklyRestDays ?? WEEKLY_REST_DAYS)
   return validEntitlement(rest) ? rest : WEEKLY_REST_DAYS
 }
 
@@ -74,7 +79,7 @@ export function compensation(employee, year, settings) {
 }
 
 export function yearlyTotal(employee, refISO = todayISO(), settings) {
-  return annualEntitlement(employee, refISO) + weeklyRestAllowance(settings, employee) + compensation(employee, refISO.slice(0, 4), settings)
+  return annualEntitlement(employee, refISO, settings) + weeklyRestAllowance(settings, employee,refISO.slice(0,4)) + compensation(employee, refISO.slice(0, 4), settings)
 }
 
 export function debitsAnnual(type, settings = DEFAULT_SETTINGS) {
@@ -85,10 +90,10 @@ export function debitsAnnual(type, settings = DEFAULT_SETTINGS) {
 export function computeBalance(employee, leaves, settings = DEFAULT_SETTINGS, year = new Date().getFullYear()) {
   // Current year uses completed service today. Other years use the closing date.
   const ref = Number(year) === new Date().getFullYear() ? todayISO() : year + '-12-31'
-  const baseAnnual = annualEntitlement(employee, ref)
+  const baseAnnual = annualEntitlement(employee, ref, settings)
   const credited = compensation(employee, year, settings)
   const annual = baseAnnual + credited
-  const total = annual + weeklyRestAllowance(settings, employee)
+  const total = annual + weeklyRestAllowance(settings, employee,year)
   const casualAllowance = settings.casualAllowance ?? 7
   const mine = leaves.filter((l) => l.employeeId === employee.id)
 

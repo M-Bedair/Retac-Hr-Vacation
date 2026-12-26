@@ -11,16 +11,18 @@ const config = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
-export const isFirebaseConfigured = Boolean(config.apiKey && config.projectId && config.appId)
+export let isFirebaseConfigured = Boolean(config.apiKey && config.projectId && config.appId && config.authDomain)
 
 let app = null
 let db = null
 let auth = null
 
-if (isFirebaseConfigured && import.meta.env.VITE_USE_DEMO_DATA !== 'true') {
+if (isFirebaseConfigured && !((import.meta.env.DEV || import.meta.env.MODE === 'test') && import.meta.env.VITE_USE_DEMO_DATA === 'true')) {
+ try {
   app = getApps().length ? getApp() : initializeApp(config)
   db = getFirestore(app)
   auth = getAuth(app)
+ } catch {isFirebaseConfigured=false}
 }
 
 export { app, db, auth }

@@ -1,3 +1,4 @@
+import { digits } from '../i18n/format'
 // From Uiverse.io by ElSombrero2
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
@@ -41,7 +42,7 @@ export default function EmployeeSummary({ employee, balance }) {
           {values.map(([key, value]) => (
             <span key={key}>
               {t('employeeModal.' + key)}
-              <strong className="block text-sm text-ink-900"><bdi>{value}</bdi> {t('d')}</strong>
+              <strong className="block text-sm text-ink-900"><bdi>{digits(value,locale)}</bdi> {t('d')}</strong>
             </span>
           ))}
         </span>

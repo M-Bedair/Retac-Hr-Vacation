@@ -1,3 +1,6 @@
+import { departmentName } from '../i18n/format'
+import NumberField from '../components/NumberField'
+import {Accounts,Audit,Policy} from "../components/AdminPanels"
 import useEmployeeEditor from '../components/useEmployeeEditor'
 import { useTheme } from '../state/ThemeContext'
 import { SectionHeading } from '../components/SectionHeading'
@@ -12,20 +15,11 @@ import { useI18n } from '../i18n/I18nContext'
 import { ANNUAL_BASE_DAYS, ANNUAL_SENIOR_DAYS, DEFAULT_SETTINGS, SENIOR_YEARS, weeklyRestAllowance } from '../lib/leaveRules'
 import { formatDate, serviceYears } from '../lib/date'
 
-const PERMISSIONS = [
-  { key: 'employees.view', labelKey: 'settings.permEmployeesView' },
-  { key: 'employees.manage', labelKey: 'settings.permEmployeesManage' },
-  { key: 'leaves.view', labelKey: 'settings.permLeavesView' },
-  { key: 'leaves.create', labelKey: 'settings.permLeavesCreate' },
-  { key: 'leaves.approve', labelKey: 'settings.permLeavesApprove' },
-  { key: 'reports.view', labelKey: 'settings.permReportsView' },
-  { key: 'settings.manage', labelKey: 'settings.permSettingsManage' },
-]
-
 const TABS = [
   { key: 'employees', labelKey: 'settings.tabEmployees' },
   { key: 'departments', labelKey: 'settings.tabDepartments' },
   { key: 'roles', labelKey: 'settings.tabRoles' },
+  { key:'audit', labelKey:'settings.audit' },
   { key: 'rules', labelKey: 'settings.tabRules' },
 ]
 
@@ -35,7 +29,7 @@ export default function Settings() {
     employees,
     leaves,
     departments,
-    roles,
+    accounts,
     settings,
     deleteEmployee,
     addDepartment,
@@ -52,7 +46,6 @@ export default function Settings() {
 
   const { employeeEditor, startForm, editing, employeeForm, pending } = useEmployeeEditor()
   const [departmentForm, setDepartmentForm] = useState({ name: '', manager: '' })
-  const [roleForm, setRoleForm] = useState({ name: '', description: '', permissions: ['leaves.view'] })
   const [rules, setRules] = useState({ casualOwnBucket: settings.casualOwnBucket, casualAllowance: settings.casualAllowance })
   const [rulesFlash, setRulesFlash] = useState('')
 
@@ -76,12 +69,6 @@ export default function Settings() {
     if (!departmentForm.name.trim()) return
     await addDepartment({ name: departmentForm.name.trim(), manager: departmentForm.manager.trim() })
     setDepartmentForm({ name: '', manager: '' })
-  }
-
-  const submitRole = async () => {
-    if (!roleForm.name.trim()) return
-    await addRole({ name: roleForm.name.trim(), description: roleForm.description.trim(), permissions: roleForm.permissions })
-    setRoleForm({ name: '', description: '', permissions: ['leaves.view'] })
   }
 
   const saveRules = async () => {
@@ -137,7 +124,7 @@ export default function Settings() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] font-bold text-ink-900">{employee.name}</p>
                     <p className="truncate text-[11px] text-ink-400">
-                      {employee.code} · {employee.department} · {t('settings.yrsJoined', { years: serviceYears(employee.joinDate), date: formatDate(employee.joinDate, { locale }) })}
+                      {employee.code} · {departmentName(employee.department)} · {t('settings.yrsJoined', { years: serviceYears(employee.joinDate), date: formatDate(employee.joinDate, { locale }) })}
                     </p>
                   </div>
                   <button type="button" disabled={saving || pending} onClick={() => startForm(employee)}
@@ -150,7 +137,7 @@ export default function Settings() {
                     item={employee.name}
                     disabled={saving}
                     onDelete={() => run(() => deleteEmployee(employee.id))}
-                    onBlocked={leaves.some(l => l.employeeId === employee.id) || settings.credits.some(c => c.employeeId === employee.id) ? () => setFailure(t('linkedRecord')) : undefined}
+                    onBlocked={accounts.some(a=>a.employeeId===employee.id) || leaves.some(l => l.employeeId === employee.id) || settings.credits.some(c => c.employeeId === employee.id) ? () => setFailure(t('linkedRecord')) : undefined}
                   />
                 </div>
               ))}
@@ -194,7 +181,7 @@ export default function Settings() {
                     <Building2 size={16} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-bold text-ink-900">{department.name}</p>
+                    <p className="truncate text-[13px] font-bold text-ink-900">{departmentName(department.name)}</p>
                     <p className="truncate text-[11px] text-ink-400">
                       {department.manager ? t('settings.manager', { name: department.manager }) : t('settings.noManager')} · {t('settings.employeesCount', { count })}
                     </p>
@@ -213,113 +200,11 @@ export default function Settings() {
         </div>
       ) : null}
 
-      {tab === 'roles' ? (
-        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-5">
-          <Card className="xl:col-span-2">
-            <CardHeader title={t('settings.addRole')} subtitle={t('settings.addRoleSub')} />
-            <form onSubmit={(event) => { event.preventDefault(); run(submitRole) }} className="space-y-3">
-              <div>
-                <label className="label">{t('settings.roleName')}</label>
-                <input aria-label={t('settings.roleName')} value={roleForm.name} onChange={(event) => setRoleForm({ ...roleForm, name: event.target.value })} className="input" placeholder={t('settings.rolePlaceholder')} />
-              </div>
-              <div>
-                <label className="label">{t('settings.description')}</label>
-                <input aria-label={t('settings.description')} value={roleForm.description} onChange={(event) => setRoleForm({ ...roleForm, description: event.target.value })} className="input" placeholder={t('settings.descriptionPlaceholder')} />
-              </div>
-              <div>
-                <label className="label">{t('settings.permissions')}</label>
-                <div className="space-y-1.5">
-                  {PERMISSIONS.map((permission) => {
-                    const checked = roleForm.permissions.includes(permission.key)
-                    return (
-                      <button
-                        key={permission.key}
-                        type="button"
-                        onClick={() =>
-                          setRoleForm({
-                            ...roleForm,
-                            permissions: checked
-                              ? roleForm.permissions.filter((key) => key !== permission.key)
-                              : [...roleForm.permissions, permission.key],
-                          })
-                        }
-                        className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-start text-[12px] font-semibold transition ${
-                          checked ? 'border-brand-200 bg-brand-50 text-accent' : 'border-line bg-surface text-ink-500'
-                        }`}
-                      >
-                        <span className={`flex h-4 w-4 items-center justify-center rounded ${checked ? 'bg-brand-600 text-white' : 'border border-line'}`}>
-                          {checked ? <Check size={11} /> : null}
-                        </span>
-                        {t(permission.labelKey)}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-              <MagneticAction type="submit" disabled={saving} className="btn-primary w-full">
-                <Plus size={16} />
-                {t('settings.addRoleBtn')}
-              </MagneticAction>
-            </form>
-          </Card>
-
-          <Card className="xl:col-span-3" padded={false}>
-            <div className="border-b border-line px-5 py-4">
-              <h3 className="text-[15px] font-bold text-ink-900">{t('settings.tabRoles')}</h3>
-              <p className="mt-0.5 text-xs text-ink-400">{t('settings.rolesCount', { count: roles.length })}</p>
-            </div>
-            <div className="divide-y divide-line">
-              {roles.map((role) => (
-                <div key={role.id} className="px-5 py-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="flex items-center gap-2 text-[13px] font-bold text-ink-900">
-                        <ShieldCheck size={15} className="text-accent" />
-                        {role.name}
-                      </p>
-                      {role.description ? <p className="mt-1 text-[11px] text-ink-400">{role.description}</p> : null}
-                    </div>
-                    <DeleteAction
-                      title={t('settings.removeRole')}
-                      item={role.name}
-                      disabled={saving}
-                      onDelete={() => run(() => deleteRole(role.id))}
-                    />
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {(role.permissions || []).map((key) => (
-                      <span key={key} className="chip bg-canvas text-ink-500">
-                        {t(PERMISSIONS.find((permission) => permission.key === key)?.labelKey || key)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      ) : null}
-
+      {tab === 'roles' && <Accounts run={run} saving={saving}/>}
+      {tab === 'audit' && <Audit/>}
       {tab === 'rules' ? (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <Card>
-            <CardHeader title={t('settings.leaveRules')} subtitle={t('settings.leaveRulesSub')} />
-            <div className="space-y-2">
-              {[
-                [t('settings.ruleAnnualFirst'), t('settings.daysYear', { count: ANNUAL_BASE_DAYS })],
-                [t('settings.ruleAnnualSenior'), t('settings.daysYear', { count: ANNUAL_SENIOR_DAYS })],
-                [t('settings.ruleWeekly'), t('settings.weeklyRestValue', { count: weeklyRest })],
-                [t('settings.ruleTotal'), t('settings.totalValue', { base: ANNUAL_BASE_DAYS + weeklyRest, senior: ANNUAL_SENIOR_DAYS + weeklyRest, years: SENIOR_YEARS })],
-                [t('settings.ruleOfficial'), t('settings.officialNever')],
-              ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between gap-3 rounded-xl bg-canvas px-4 py-3">
-                  <span className="text-[12px] font-semibold text-ink-500">{label}</span>
-                  <span className="text-[12px] font-bold text-ink-900">{value}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-
+          <Policy saving={saving} run={run}/>
           <Card>
             <CardHeader title={t('settings.casualLeave')} subtitle={t('settings.casualSub')} />
             <div className="space-y-3">
